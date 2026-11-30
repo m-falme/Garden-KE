@@ -1,0 +1,33 @@
+import { ADDON_LABELS } from "@/lib/pricing";
+import type { Database } from "@/types/database";
+
+type VendorCategory = Database["public"]["Enums"]["vendor_category"];
+type FulfillmentType = Database["public"]["Enums"]["fulfillment_type"];
+
+export function formatEventDate(isoDate: string): string {
+  return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString("en-KE", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+export function formatDateTime(isoTimestamp: string): string {
+  return new Date(isoTimestamp).toLocaleString("en-KE", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Africa/Nairobi",
+  });
+}
+
+export function categoryLabel(category: VendorCategory): string {
+  return category === "tents" ? "Tents" : ADDON_LABELS[category];
+}
+
+export const FULFILLMENT_LABELS: Record<FulfillmentType, string> = {
+  venue_included: "Venue",
+  platform_vendor: "Our crew",
+  bring_your_own: "Client's own vendor",
+};

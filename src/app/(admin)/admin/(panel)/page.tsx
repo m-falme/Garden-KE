@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/admin";
 import {
   BOOKING_STATUSES,
@@ -31,15 +32,21 @@ export default async function AdminDashboardPage() {
   return (
     <main className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h1 className="font-heading text-2xl font-bold">Bookings</h1>
+        <h1 className="font-heading text-2xl font-bold">Overview</h1>
         <p className="text-sm text-muted-foreground">Signed in as {admin.email}</p>
       </div>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {BOOKING_STATUSES.map((status) => (
-          <div key={status} className="rounded-2xl border bg-card p-4">
-            <dt className="text-sm text-muted-foreground">{STATUS_LABELS[status]}</dt>
+          <Link
+            key={status}
+            href={`/admin/bookings?status=${status}`}
+            className="rounded-2xl border bg-card p-4"
+          >
+            <dt className="text-sm text-muted-foreground">
+              {STATUS_LABELS[status]}
+            </dt>
             <dd className="font-heading text-3xl font-bold">{counts[status]}</dd>
-          </div>
+          </Link>
         ))}
       </dl>
     </main>

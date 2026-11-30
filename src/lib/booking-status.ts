@@ -33,3 +33,9 @@ export function canTransition(from: BookingStatus, to: BookingStatus): boolean {
 export function getNextStatuses(from: BookingStatus): readonly BookingStatus[] {
     return TRANSITIONS[from];
 }
+
+
+export function parseBookingStatus(value: unknown): BookingStatus | undefined {
+    if (typeof value !== "string") return undefined;
+    return BOOKING_STATUSES.find((status) => status === value );
+}

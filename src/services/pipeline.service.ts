@@ -201,3 +201,43 @@ export async function advanceBooking(
 
   return { ok: true, status: to };
 }
+
+export type QuoteUpdateResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+export async function updateQuote(
+  supabase: Supabase,
+  bookingId: string,
+  totalClientKes: number,
+  totalInternalCostKes: number,
+): Promise<QuoteUpdateResult> {
+  if (totalClientKes < totalInternalCostKes) {
+    return {
+      ok: false,
+      error: "The client total cannot be lower than the internal cost.",
+    };
+  }
+
+  const result = await supabase
+    .from("bookings")
+    .update({
+      total_client_kes: totalClientKes,
+      total_internal_cost_kes: totalInternalCostKes,
+    })
+    .eq("id", bookingId)
+    .eq("status", "inquiry")
+    .select("id");
+
+  if (result.error) {
+    throw new Error(`Failed to update quote: ${result.error.message}`);
+  }
+  if (result.data.length === 0) {
+    return {
+      ok: false,
+      error: "The quote can only be changed while the booking is an inquiry.",
+    };
+  }
+
+  return { ok: true };
+}
