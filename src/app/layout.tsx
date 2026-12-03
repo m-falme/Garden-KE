@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Geist_Mono, Inter } from "next/font/google";
+import { PwaSetup } from "@/components/pwa-setup";
 import "./globals.css";
 
 const inter = Inter({
@@ -21,6 +22,7 @@ export const metadata: Metadata = {
   title: { default: "Bustani", template: "%s | Bustani" },
   description:
     "Find private gardens, lawns and backyards for your next outdoor event in Kenya.",
+  appleWebApp: { capable: true, title: "Bustani", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
@@ -36,7 +38,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${inter.variable} ${bricolage.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <PwaSetup />
+      </body>
     </html>
   );
 }
