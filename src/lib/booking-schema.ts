@@ -4,9 +4,9 @@ import { EVENT_TYPES } from "./event-types";
 export type EventType = (typeof EVENT_TYPES)[number];
 
 export function normalizeKenyanPhone(input: string): string | null {
-    const cleaned = input.replace(/[\s-]/g, "");
-    const match = /^(?:\+254|254|0)([17])\d{8}$/.exec(cleaned);
-    return match ? `+254${match[1]}` : null;
+  const cleaned = input.replace(/[\s-]/g, "");
+  const match = /^(?:\+254|254|0)([17]\d{8})$/.exec(cleaned);
+  return match ? `+254${match[1]}` : null;
 }
 
 function isRealDate(value: string): boolean {
