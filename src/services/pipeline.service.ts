@@ -7,6 +7,10 @@ import {
 import { calculateDepositKes } from "@/lib/deposit";
 import { formatKes } from "@/lib/pricing";
 import {
+  DATE_TAKEN_MESSAGE,
+  isDateAvailable,
+} from "@/services/availability.service";
+import {
   dispatchMessages,
   type DispatchMessage,
 } from "@/services/dispatch.service";
@@ -18,6 +22,8 @@ import type { Database } from "@/types/database";
 
 type Supabase = SupabaseClient<Database>;
 type BookingUpdate = Database["public"]["Tables"]["bookings"]["Update"];
+
+const UNIQUE_VIOLATION = "23505";
 
 export type TransitionResult =
   | { ok: true; status: BookingStatus }
@@ -112,7 +118,7 @@ export async function advanceBooking(
   const bookingResult = await supabase
     .from("bookings")
     .select(
-      "id, status, reference_code, client_name, client_phone, event_date, guest_count, total_client_kes, deposit_kes, venues(title, owner_private_phone), booking_addons(vendors(private_phone))",
+      "id, status, venue_id, reference_code, client_name, client_phone, event_date, guest_count, total_client_kes, deposit_kes, venues(title, owner_private_phone), booking_addons(vendors(private_phone))",
     )
     .eq("id", bookingId)
     .maybeSingle();
@@ -130,6 +136,18 @@ export async function advanceBooking(
       ok: false,
       error: `A ${STATUS_LABELS[from]} booking cannot move to ${STATUS_LABELS[to]}.`,
     };
+  }
+
+  if (to === "quoting" || to === "deposit_paid") {
+    const available = await isDateAvailable(
+      supabase,
+      booking.venue_id,
+      booking.event_date,
+      bookingId,
+    );
+    if (!available) {
+      return { ok: false, error: DATE_TAKEN_MESSAGE };
+    }
   }
 
   let depositKes =
@@ -162,6 +180,9 @@ export async function advanceBooking(
     .eq("status", from)
     .select("id");
   if (updateResult.error) {
+    if (updateResult.error.code === UNIQUE_VIOLATION) {
+      return { ok: false, error: DATE_TAKEN_MESSAGE };
+    }
     throw new Error(`Failed to update booking: ${updateResult.error.message}`);
   }
   if (updateResult.data.length === 0) {
