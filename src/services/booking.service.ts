@@ -6,6 +6,12 @@ import {
   getAddonOptions,
   isSameChoice,
 } from "@/lib/pricing";
+
+import {
+  CLIENT_DATE_TAKEN_MESSAGE,
+  isDateAvailable,
+} from "@/services/availability.service";
+
 import {
   dispatchMessages,
   type DispatchMessage,
@@ -102,6 +108,15 @@ export async function createBooking(
       ok: false,
       error: `This venue holds up to ${venue.capacity_max} guests.`,
     };
+  }
+
+    const dateIsFree = await isDateAvailable(
+    supabase,
+    venue.id,
+    request.eventDate,
+  );
+  if (!dateIsFree) {
+    return { ok: false, error: CLIENT_DATE_TAKEN_MESSAGE };
   }
 
   const vendorsResult = await supabase

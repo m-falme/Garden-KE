@@ -14,6 +14,9 @@ export const HOLDING_STATUSES = [
 export const DATE_TAKEN_MESSAGE =
   "This venue already has a paid booking on that date. Cancel this request or ask the client for another date.";
 
+export const CLIENT_DATE_TAKEN_MESSAGE =
+  "Sorry, that date is already booked at this venue. Please choose another date.";
+
 export async function isDateAvailable(
   supabase: Supabase,
   venueId: string,

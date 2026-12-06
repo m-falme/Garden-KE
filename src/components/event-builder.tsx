@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { submitBookingRequest } from "@/app/actions/booking";
+import { AvailabilityDateInput } from "@/components/availability-date-input";
 import { EVENT_TYPES } from "@/lib/event-types";
 import {
   ADDON_CATEGORIES,
@@ -207,14 +208,12 @@ export function EventBuilder({ venue, vendors }: EventBuilderProps) {
           className="flex flex-col gap-4"
         >
           <Field label="Event date" name="eventDate" error={fieldError("eventDate")}>
-            <input
-              {...fieldProps("eventDate")}
-              type="date"
-              required
+            <AvailabilityDateInput
+              venueSlug={venue.slug}
+              inputProps={fieldProps("eventDate")}
               className={INPUT_CLASS}
             />
           </Field>
-
           <Field label="Number of guests" name="guestCount" error={fieldError("guestCount")}>
             <input
               {...fieldProps("guestCount")}
