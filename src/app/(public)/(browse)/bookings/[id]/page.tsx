@@ -4,9 +4,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Check } from "lucide-react";
 import { z } from "zod";
+import { SummaryRow } from "@/components/summary-row";
 import type { BookingStatus } from "@/lib/booking-status";
 import { CLIENT_STATUS_COPY, PROGRESS_STEPS } from "@/lib/client-status";
-import { categoryLabel, formatEventDate } from "@/lib/format";
+import {
+  categoryLabel,
+  clientAddonLabel,
+  formatEventDate,
+} from "@/lib/format";
 import { formatKes } from "@/lib/pricing";
 import { getBookingTracking } from "@/lib/queries/booking-tracking";
 
@@ -16,18 +21,6 @@ export const metadata: Metadata = {
 };
 
 type BookingPageProps = { params: Promise<{ id: string }> };
-type Tracking = NonNullable<Awaited<ReturnType<typeof getBookingTracking>>>;
-type TrackingAddon = Tracking["booking_addons"][number];
-
-function addonValue(addon: TrackingAddon): string {
-  if (addon.fulfillment_type === "platform_vendor") {
-    return addon.vendors?.name ?? "Our crew";
-  }
-  if (addon.fulfillment_type === "venue_included") {
-    return "Venue chefs";
-  }
-  return "Your own vendor";
-}
 
 export default function BookingStatusPage({ params }: BookingPageProps) {
   return (
@@ -90,7 +83,7 @@ async function Status({ params }: BookingPageProps) {
           <SummaryRow
             key={addon.category}
             label={categoryLabel(addon.category)}
-            value={addonValue(addon)}
+            value={clientAddonLabel(addon)}
           />
         ))}
         <div className="flex items-baseline justify-between gap-4 py-4">
@@ -164,15 +157,6 @@ function ProgressList({ status }: { status: BookingStatus }) {
         );
       })}
     </ol>
-  );
-}
-
-function SummaryRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between gap-4 border-b py-3 text-sm">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-right font-semibold">{value}</dd>
-    </div>
   );
 }
 

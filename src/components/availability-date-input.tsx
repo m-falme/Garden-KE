@@ -84,4 +84,4 @@ export function AvailabilityDateInput({
       </p>
     </>
   );
-}0
+}

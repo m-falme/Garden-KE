@@ -31,3 +31,17 @@ export const FULFILLMENT_LABELS: Record<FulfillmentType, string> = {
   platform_vendor: "Our crew",
   bring_your_own: "Client's own vendor",
 };
+
+export function clientAddonLabel(addon: {
+  fulfillment_type: FulfillmentType;
+  vendors: { name: string } | null;
+}): string {
+  switch (addon.fulfillment_type) {
+    case "platform_vendor":
+      return addon.vendors?.name ?? "Our crew";
+    case "venue_included":
+      return "Venue chefs";
+    case "bring_your_own":
+      return "Your own vendor";
+  }
+}

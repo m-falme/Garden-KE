@@ -5,5 +5,5 @@ export function getSupportWhatsAppUrl(message: string): string | null {
         return null;
     }
 
-    return `https://wa.me/${number}?text=${encodeURIComponent}`;
+    return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 }

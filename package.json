@@ -8,7 +8,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "check:db": "tsx --env-file=.env.local scripts/check-privacy.ts && tsx --env-file=.env.local scripts/check-booking.ts && tsx --env-file=.env.local scripts/check-pipeline.ts && tsx --env-file=.env.local scripts/check-quote.ts && tsx --env-file=.env.local scripts/check-lookup.ts && tsx --env-file=.env.local scripts/check-availability.ts && tsx --env-file=.env.local scripts/check-request-date.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -27,7 +31,7 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^26.6.11",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
@@ -35,6 +39,7 @@
     "supabase": "^3.2.0",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }

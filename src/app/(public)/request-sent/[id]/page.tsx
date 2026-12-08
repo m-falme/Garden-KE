@@ -4,9 +4,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Check } from "lucide-react";
 import { z } from "zod";
-import { ADDON_LABELS, formatKes } from "@/lib/pricing";
+import { SummaryRow } from "@/components/summary-row";
+import {
+  categoryLabel,
+  clientAddonLabel,
+  formatEventDate,
+} from "@/lib/format";
+import { formatKes } from "@/lib/pricing";
 import { getBookingSummary } from "@/lib/queries/booking-summary";
-import type { Database } from "@/types/database";
 
 export const metadata: Metadata = {
   title: "Request sent",
@@ -14,33 +19,6 @@ export const metadata: Metadata = {
 };
 
 type RequestSentPageProps = { params: Promise<{ id: string }> };
-type VendorCategory = Database["public"]["Enums"]["vendor_category"];
-type BookingSummary = NonNullable<Awaited<ReturnType<typeof getBookingSummary>>>;
-type SummaryAddon = BookingSummary["booking_addons"][number];
-
-function categoryLabel(category: VendorCategory): string {
-  return category === "tents" ? "Tents" : ADDON_LABELS[category];
-}
-
-function addonValue(addon: SummaryAddon): string {
-  if (addon.fulfillment_type === "platform_vendor") {
-    return addon.vendors?.name ?? "Our crew";
-  }
-  if (addon.fulfillment_type === "venue_included") {
-    return "Venue chefs";
-  }
-  return "Your own vendor";
-}
-
-function formatEventDate(isoDate: string): string {
-  return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString("en-KE", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
 
 export default function RequestSentPage({ params }: RequestSentPageProps) {
   return (
@@ -99,7 +77,7 @@ async function Summary({ params }: RequestSentPageProps) {
           <SummaryRow
             key={addon.category}
             label={categoryLabel(addon.category)}
-            value={addonValue(addon)}
+            value={clientAddonLabel(addon)}
           />
         ))}
         <div className="flex items-baseline justify-between gap-4 py-4">
@@ -137,18 +115,12 @@ async function Summary({ params }: RequestSentPageProps) {
   );
 }
 
-function SummaryRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between gap-4 border-b py-3 text-sm">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-right font-semibold">{value}</dd>
-    </div>
-  );
-}
-
 function SummarySkeleton() {
   return (
-    <div className="flex animate-pulse flex-col items-center gap-4 px-5 py-10" aria-hidden="true">
+    <div
+      className="flex animate-pulse flex-col items-center gap-4 px-5 py-10"
+      aria-hidden="true"
+    >
       <div className="size-18 rounded-full bg-muted" />
       <div className="h-8 w-48 rounded-lg bg-muted" />
       <div className="h-40 w-full rounded-2xl bg-muted" />
