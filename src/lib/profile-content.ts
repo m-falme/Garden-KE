@@ -10,28 +10,26 @@ export type HowItWorksStep = {
 
 export const HOW_IT_WORKS: readonly HowItWorksStep[] = [
     {
-        title: "Pick a space",
-        description: "Browse gardens, lawns and backyards, and save the one you like.",
-    },
-    {
-        title: "Build your event",
-        description: "Choose sound, catering and photography: ours, the venue's or your own.",
-    },
-    {
-        title: "Send a request",
-        description: "We check the date with the venue and your crew, then share your quote.",
-    },
-    {
-        title: "Hold your date",
+        title: "Hold the date",
         description:
-            "A 30% deposit holds the date for 24 hours. We'll contact you to arrange it. The rest is due on the day.",
+            "Request the space and any sound, catering, or photography. When the quote is ready, we hold the date for 24 hours.",
+    },
+    {
+        title: "Pay the 30% deposit",
+        description:
+            "The deposit is paid in the app with an M-Pesa prompt. Until live M-Pesa is switched on, that prompt is a simulated test payment and does not charge your phone.",
+    },
+    {
+        title: "The event",
+        description:
+            "The other 70% is paid on the day, outside the app. We coordinate the venue and the crew you chose.",
     },
 ];
 
 export const FAQS: readonly Faq[] = [
     {
         question: "How much is the deposit?",
-        answer: "The deposit is 30% of the total, rounded up to the nearest KES 100. It holds the date for 24 hours. The rest is due on the day and is not collected in the app. We'll contact you to arrange the deposit. The app does not charge M-Pesa.",
+        answer: "The deposit is 30% of the total, rounded up to the nearest KES 100. It holds the date for 24 hours. You pay it in the app with an M-Pesa prompt. Until live M-Pesa is switched on, that prompt is a simulated test payment and does not charge your phone. The other 70% is due on the day and is not collected in the app.",
     },
     {
         question: "Do I deal with the venue owner directly?",

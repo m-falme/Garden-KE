@@ -5,9 +5,11 @@ import { notFound, redirect } from "next/navigation";
 import { hasBookingAccess } from "@/lib/booking-access";
 import { Check } from "lucide-react";
 import { z } from "zod";
+import { StatusBadge } from "@/components/admin/status-badge";
 import { DepositPayPanel } from "@/components/deposit-pay-panel";
 import { DepositConsentLine } from "@/components/legal-consent";
 import { SummaryRow } from "@/components/summary-row";
+import { recordedCancellationCopy } from "@/lib/cancellation-copy";
 import { effectiveBookingStatus } from "@/lib/booking-policy";
 import type { BookingStatus } from "@/lib/booking-status";
 import { PROGRESS_STEPS } from "@/lib/client-status";
@@ -85,19 +87,38 @@ async function Status({ params }: BookingPageProps) {
   );
 
   return (
-    <main className="flex flex-col gap-6 px-5 pt-6">
-      <div className="flex flex-col gap-2">
-        <p className="flex h-9 w-fit items-center gap-2 rounded-full bg-secondary px-4 text-sm text-secondary-foreground">
-          Reference
-          <span className="font-semibold tracking-wide">
-            {booking.reference_code}
-          </span>
-        </p>
-        <h1 className="font-heading text-[27px] leading-tight font-bold tracking-tight">
+    <main className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 pt-6 sm:px-6">
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="flex h-9 w-fit items-center gap-2 rounded-full bg-secondary px-4 text-sm text-secondary-foreground">
+            Reference
+            <span className="font-semibold tracking-wide">
+              {booking.reference_code}
+            </span>
+          </p>
+          <StatusBadge
+            status={status}
+            label={
+              status === "deposit_paid" && succeededDeposit?.provider === "mpesa_daraja"
+                ? "Deposit paid"
+                : undefined
+            }
+          />
+        </div>
+        <h1 className="font-heading text-title font-bold tracking-tight">
           {copy.title}
         </h1>
-        <p className="text-[15px] text-muted-foreground">{copy.message}</p>
+        <p className="text-[15px] leading-relaxed text-muted-foreground">{copy.message}</p>
       </div>
+
+      {status === "cancelled" && (
+        <p className="rounded-2xl bg-sand p-4 text-sm leading-relaxed">
+          {recordedCancellationCopy({
+            depositKes: succeededDeposit?.amount_kes ?? null,
+            refundRecorded: booking.payments.some((payment) => payment.kind === "refund"),
+          })}
+        </p>
+      )}
 
       {panel.show && (
         <DepositPayPanel

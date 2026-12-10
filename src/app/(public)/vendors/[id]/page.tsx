@@ -4,8 +4,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { z } from "zod";
+import {
+  CARD_IMAGE_SIZES,
+  ListingImage,
+  ListingPlaceholder,
+} from "@/components/listing-image";
 import { SampleListingBadge } from "@/components/sample-listing-badge";
 import { SiteFooter } from "@/components/site-footer";
+import { listingPhoto } from "@/lib/listing-images";
 import { hasLivePublicSupabase } from "@/lib/env";
 import { categoryLabel } from "@/lib/format";
 import {
@@ -73,25 +79,34 @@ async function VendorDetails({ params }: { params: VendorPageProps["params"] }) 
   if (!vendor) notFound();
 
   const areas = vendorAreaLabel(vendor.area_coverage);
+  const photo = listingPhoto(vendor.image_url, vendor.image_alt, vendor.name);
 
   return (
-    <main className="px-5 pt-4">
+    <main className="mx-auto w-full max-w-3xl px-4 pt-4 sm:px-6">
       <Link
-        href="/"
-        aria-label="Back to explore"
-        className="flex size-11 items-center justify-center rounded-full bg-card text-foreground"
+        href="/vendors"
+        className="mb-4 inline-flex h-11 items-center gap-2 text-sm font-semibold text-primary"
       >
-        <ArrowLeft className="size-5" aria-hidden="true" />
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        All vendors
       </Link>
 
-      <header className="mt-4 flex flex-col gap-2">
-        {vendor.is_simulated && (
-          <SampleListingBadge className="bg-secondary text-secondary-foreground" />
+      <div className="relative aspect-[3/2] overflow-hidden rounded-3xl bg-muted">
+        {photo ? (
+          <ListingImage src={photo.src} alt={photo.alt} sizes={CARD_IMAGE_SIZES} preload />
+        ) : (
+          <ListingPlaceholder label={`${vendor.name}. No photo yet.`} />
         )}
+        {vendor.is_simulated && (
+          <SampleListingBadge className="absolute bottom-3 left-3 z-10" />
+        )}
+      </div>
+
+      <header className="mt-5 flex flex-col gap-2">
         <p className="text-sm font-semibold text-primary">
           {categoryLabel(vendor.category)}
         </p>
-        <h1 className="font-heading text-[28px] leading-tight font-bold tracking-tight">
+        <h1 className="font-heading text-title font-bold tracking-tight">
           {vendor.name}
         </h1>
         <p className="text-sm text-muted-foreground">Serves {areas}</p>
@@ -128,9 +143,9 @@ async function VendorDetails({ params }: { params: VendorPageProps["params"] }) 
 
 function VendorSkeleton() {
   return (
-    <div className="animate-pulse px-5 pt-4" aria-hidden="true">
-      <div className="size-11 rounded-full bg-muted" />
-      <div className="mt-4 h-8 w-3/4 rounded-lg bg-muted" />
+    <div className="mx-auto w-full max-w-3xl animate-pulse px-4 pt-6 sm:px-6" aria-hidden="true">
+      <div className="aspect-[3/2] rounded-3xl bg-muted" />
+      <div className="mt-4 h-8 w-2/3 rounded-lg bg-muted" />
       <div className="mt-3 h-4 w-1/2 rounded-lg bg-muted" />
     </div>
   );

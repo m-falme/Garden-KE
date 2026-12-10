@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function OfflinePage() {
     return (
         <>
-        <main className="flex min-h-dvh flex-col items-center justify-center gap-4 px-5 text-center">
+        <main className="mx-auto flex min-h-[70dvh] w-full max-w-lg flex-col items-center justify-center gap-4 px-4 text-center">
             <span className="flex size-16 items-center justify-center rounded-full bg-secondary text-primary">
                 <WifiOff className="size-8" aria-hidden="true" />
             </span>

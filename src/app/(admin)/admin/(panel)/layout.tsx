@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { signOutAdmin } from "@/app/actions/admin-auth";
+import { AdminNav } from "@/components/admin/admin-nav";
 import { requireAdmin } from "@/lib/auth/admin";
 
 export default function PanelLayout({ children }: { children: ReactNode }) {
@@ -21,11 +21,9 @@ async function AuthorizedPanel({ children }: { children: ReactNode }) {
           <span className="font-heading text-xl font-bold">
             Bustani control room
           </span>
-          <nav aria-label="Admin" className="flex gap-4 text-sm font-medium">
-            <Link href="/admin">Overview</Link>
-            <Link href="/admin/bookings">Bookings</Link>
-            <Link href="/admin/listings">Photos</Link>
-          </nav>
+          <Suspense fallback={<div aria-hidden="true" className="h-10 w-48" />}>
+            <AdminNav />
+          </Suspense>
         </div>
         <form action={signOutAdmin}>
           <button

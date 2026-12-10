@@ -7,6 +7,7 @@ import {
 import { SampleListingBadge } from "@/components/sample-listing-badge";
 import { SaveButton } from "@/components/save-button";
 import { listingPhoto } from "@/lib/listing-images";
+import { formatKes } from "@/lib/pricing";
 import type { PublicVenue } from "@/lib/queries/venues";
 import { SPACE_LABELS, getTags } from "@/lib/venue-display";
 
@@ -47,21 +48,19 @@ export function VenueCard({
             <SampleListingBadge className="absolute bottom-3 left-3 z-10" />
           )}
         </div>
-        <div className="flex flex-col gap-2.5 p-4">
-          <div className="flex items-baseline justify-between gap-3">
-            <h3 className="font-heading text-lg font-bold leading-tight">
-              {venue.title}
-            </h3>
-            <p className="whitespace-nowrap text-[15px] font-semibold">
-              KES {venue.base_price_kes.toLocaleString("en-KE")}
-              <span className="text-xs font-normal text-muted-foreground">
-                {" "}
-                / day
-              </span>
-            </p>
-          </div>
+        <div className="flex flex-col gap-2 p-4">
+          <h3 className="font-heading text-lg font-bold leading-tight">
+            {venue.title}
+          </h3>
           <p className="text-sm text-muted-foreground">
             {venue.area} · up to {venue.capacity_max} guests
+          </p>
+          <p className="text-[15px] font-semibold">
+            {formatKes(venue.base_price_kes)}
+            <span className="text-xs font-normal text-muted-foreground">
+              {" "}
+              / day
+            </span>
           </p>
           <ul className="flex flex-wrap gap-1.5">
             {getTags(venue)

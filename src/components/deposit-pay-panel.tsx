@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState, useTransition, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   payDepositAction,
   pollDepositAction,
 } from "@/app/actions/guest-deposit";
 import { DepositConsentLine } from "@/components/legal-consent";
+import { phoneEntryNote } from "@/lib/phone-entry";
 import { formatKes } from "@/lib/pricing";
 
 type Phase =
@@ -115,46 +117,75 @@ export function DepositPayPanel({
   }
 
   const showForm = phase === "ready" || phase === "failed";
+  const phoneNote = phoneEntryNote(phone);
+  const holdEnded =
+    (phase === "expired" || holdOver) &&
+    phase !== "refund_owed" &&
+    phase !== "succeeded";
 
   return (
     <section
       aria-labelledby="deposit-heading"
-      className="flex flex-col gap-3 rounded-2xl bg-secondary p-4 text-secondary-foreground"
+      className="flex flex-col gap-3 rounded-3xl border bg-card p-4"
     >
-      <h2 id="deposit-heading" className="font-semibold">
+      <h2 id="deposit-heading" className="font-heading text-xl font-bold">
         Pay the deposit
       </h2>
-      <p>
+      <p className="text-sm leading-relaxed">
         <span className="font-semibold">Deposit, 30%: {formatKes(depositKes)}.</span>{" "}
         Due on the day, 70%: {formatKes(balanceKes)}. The rest is not collected
         in the app.
       </p>
-      {holdExpiresAt && <p>{remainingLabel(holdExpiresAt, nowMs)}</p>}
-
-      {phase === "awaiting_pin" && (
-        <p role="status">Check your phone and enter your M-Pesa PIN.</p>
-      )}
-      {phase === "confirming" && (
-        <p role="status">We&apos;re updating your booking with the M-Pesa result.</p>
-      )}
-      {phase === "succeeded" && (
-        <p role="status">Your M-Pesa deposit is recorded.</p>
-      )}
-      {(phase === "expired" || holdOver) && phase !== "refund_owed" && phase !== "succeeded" && (
-        <p role="status">
-          The 24-hour hold has ended, so this date is free. If you already
-          entered your PIN, the booking will not be confirmed. A refund is owed
-          if M-Pesa took the deposit, and it is not sent automatically.
+      {holdExpiresAt && (
+        <p role="timer" className="rounded-2xl bg-sand px-3 py-2 text-sm font-semibold">
+          {remainingLabel(holdExpiresAt, nowMs)}
         </p>
       )}
+
+      {phase === "awaiting_pin" && (
+        <div role="status" className="rounded-2xl bg-secondary p-3 text-sm text-secondary-foreground">
+          <p className="font-semibold">Waiting for your M-Pesa PIN</p>
+          <p className="mt-1">
+            Check your phone and enter the PIN. This page checks every few
+            seconds. Leave it open until the result shows.
+          </p>
+        </div>
+      )}
+      {phase === "confirming" && (
+        <p role="status" className="rounded-2xl bg-secondary p-3 text-sm text-secondary-foreground">
+          We&apos;re updating your booking with the M-Pesa result. Leave this
+          page open for a moment.
+        </p>
+      )}
+      {phase === "succeeded" && (
+        <p role="status" className="rounded-2xl bg-secondary p-3 text-sm font-semibold text-secondary-foreground">
+          Your M-Pesa deposit is recorded. The balance is due on the day.
+        </p>
+      )}
+      {holdEnded && (
+        <div role="status" className="rounded-2xl bg-sand p-3 text-sm">
+          <p className="font-semibold">The 24-hour hold has ended</p>
+          <p className="mt-1 text-muted-foreground">
+            This date is free. If you already entered your PIN, the booking
+            will not be confirmed. A refund is owed if M-Pesa took the deposit,
+            and it is not sent automatically.
+          </p>
+          <Link href="/" className="mt-2 inline-flex font-semibold text-primary underline decoration-primary/40 underline-offset-2">
+            Look at other dates
+          </Link>
+        </div>
+      )}
       {phase === "refund_owed" && (
-        <p role="status">
+        <p role="status" className="rounded-2xl bg-sand p-3 text-sm">
           {refundReason ??
             "We received your M-Pesa payment but could not confirm the date. A refund is owed and is not sent automatically."}
         </p>
       )}
-      {phase === "failed" && failureReason && !holdOver && (
-        <p role="alert">{failureReason} You can try again while the hold lasts.</p>
+      {phase === "failed" && !holdOver && (
+        <p role="alert" className="rounded-2xl bg-destructive/10 p-3 text-sm text-destructive">
+          {failureReason ?? "The M-Pesa prompt did not go through."} You can try
+          again while the hold lasts.
+        </p>
       )}
 
       {showForm && !holdOver && (
@@ -169,11 +200,19 @@ export function DepositPayPanel({
               type="tel"
               autoComplete="tel"
               inputMode="tel"
+              placeholder="0712 345 678"
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
+              aria-describedby="mpesa-phone-hint"
               required
               className={INPUT_CLASS}
             />
+            <p
+              id="mpesa-phone-hint"
+              className={`text-sm ${phoneNote.ok ? "text-primary" : "text-muted-foreground"}`}
+            >
+              {phoneNote.text}
+            </p>
           </div>
           {error && (
             <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
@@ -184,7 +223,7 @@ export function DepositPayPanel({
           <button
             type="submit"
             disabled={isPending || phone.trim() === ""}
-            className="h-13 rounded-full bg-primary text-base font-semibold text-primary-foreground disabled:opacity-60"
+            className="h-12 rounded-full bg-primary text-base font-semibold text-primary-foreground disabled:opacity-60"
           >
             {isPending ? "Sending the prompt..." : "Pay deposit with M-Pesa"}
           </button>

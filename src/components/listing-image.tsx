@@ -9,8 +9,9 @@ import { cn } from "@/lib/utils";
 const BLUR_DATA_URL =
   "data:image/webp;base64,UklGRiwAAABXRUJQVlA4ICAAAABQAQCdASoIAAYABUB8JZgABAAAAP7qZWz/0nEFHQAAAA==";
 
-export const CARD_IMAGE_SIZES = "(min-width: 28rem) 26rem, calc(100vw - 2.5rem)";
-export const HERO_IMAGE_SIZES = "(min-width: 28rem) 28rem, 100vw";
+export const CARD_IMAGE_SIZES =
+  "(min-width: 1024px) 22rem, (min-width: 640px) 46vw, calc(100vw - 2rem)";
+export const HERO_IMAGE_SIZES = "(min-width: 1024px) 48rem, 100vw";
 export const THUMB_IMAGE_SIZES = "96px";
 
 export function ListingImage({
