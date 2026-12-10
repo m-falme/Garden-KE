@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/payments/daraja/reconcile",
+      "schedule": "*/5 * * * *"
+    }
+  ]
+}

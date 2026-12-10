@@ -18,6 +18,7 @@ type BookingActionsProps = {
   totalClientKes: number;
   totalInternalCostKes: number;
   refundPaymentId: string | null;
+  collectsMpesa: boolean;
 };
 
 type Message = { kind: "success" | "error"; text: string };
@@ -43,10 +44,13 @@ export function BookingActions({
   totalClientKes,
   totalInternalCostKes,
   refundPaymentId,
+  collectsMpesa,
 }: BookingActionsProps) {
   const [message, setMessage] = useState<Message | null>(null);
   const [isPending, startTransition] = useTransition();
-  const nextStatuses = getNextStatuses(status);
+  const nextStatuses = getNextStatuses(status).filter(
+    (next) => !(collectsMpesa && next === "deposit_paid"),
+  );
 
   function runAdvance(to: BookingStatus) {
     if (
@@ -162,8 +166,9 @@ export function BookingActions({
 
       {status === "quoting" && (
         <p className="text-sm text-muted-foreground">
-          Recording the deposit is a simulated test payment. M-Pesa is not
-          called. The quote holds the date for 24 hours.
+          {collectsMpesa
+            ? "The guest pays the deposit from their booking page. M-Pesa sends a prompt to their phone. The quote holds the date for 24 hours."
+            : "Recording the deposit is a simulated test payment. M-Pesa is not called. The quote holds the date for 24 hours."}
         </p>
       )}
 

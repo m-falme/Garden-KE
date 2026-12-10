@@ -29,9 +29,11 @@ import {
   supabaseDepositStore,
 } from "@/services/deposit-ledger";
 import { expireLapsedQuoteHolds } from "@/services/quote-hold.service";
+import { readPaymentProviderName } from "@/lib/daraja/config";
 import {
   simulatedPaymentProvider,
   type PaymentProvider,
+  type PaymentProviderName,
 } from "@/services/payment.service";
 import type { Database } from "@/types/database";
 
@@ -79,9 +81,16 @@ function withRecipients(
   return messages;
 }
 
+export type PipelineNotice = {
+  guestPaysWithMpesa?: boolean;
+  depositProvider?: PaymentProviderName;
+  receipt?: string | null;
+};
+
 export function buildPipelineMessages(
   to: BookingStatus,
   context: PipelineContext,
+  notice: PipelineNotice = {},
 ): DispatchMessage[] {
   const ref = context.referenceCode;
   const name = context.clientName;
@@ -96,7 +105,9 @@ export function buildPipelineMessages(
         {
           recipientType: "client",
           to: context.clientPhone,
-          body: `Hi ${name}, your quote for ${ref} at ${venue} on ${date} is ${formatKes(context.totalKes)}. A deposit of ${formatKes(context.depositKes)} holds this date for ${QUOTE_HOLD_HOURS} hours. The remaining ${formatKes(balanceDueOnTheDayKes(context.totalKes, context.depositKes))} is due on the day and is not collected in the app. We'll contact you to arrange the deposit.`,
+          body: notice.guestPaysWithMpesa
+            ? `Hi ${name}, your quote for ${ref} at ${venue} on ${date} is ${formatKes(context.totalKes)}. A deposit of ${formatKes(context.depositKes)} holds this date for ${QUOTE_HOLD_HOURS} hours. Pay it from your booking page with M-Pesa. The remaining ${formatKes(balanceDueOnTheDayKes(context.totalKes, context.depositKes))} is due on the day and is not collected in the app.`
+            : `Hi ${name}, your quote for ${ref} at ${venue} on ${date} is ${formatKes(context.totalKes)}. A deposit of ${formatKes(context.depositKes)} holds this date for ${QUOTE_HOLD_HOURS} hours. The remaining ${formatKes(balanceDueOnTheDayKes(context.totalKes, context.depositKes))} is due on the day and is not collected in the app. We'll contact you to arrange the deposit.`,
         },
       ];
     case "deposit_paid":
@@ -104,7 +115,10 @@ export function buildPipelineMessages(
         {
           recipientType: "client",
           to: context.clientPhone,
-          body: `Hi ${name}. A simulated test payment of ${formatKes(context.depositKes)} was recorded for ${ref}. No M-Pesa charge was made. The remaining ${formatKes(balanceDueOnTheDayKes(context.totalKes, context.depositKes))} is due on the day. We'll contact you to confirm.`,
+          body:
+            notice.depositProvider === "mpesa_daraja"
+              ? `Hi ${name}. We received your M-Pesa deposit of ${formatKes(context.depositKes)} for ${ref}${notice.receipt ? ` (receipt ${notice.receipt})` : ""}. The remaining ${formatKes(balanceDueOnTheDayKes(context.totalKes, context.depositKes))} is due on the day. We'll contact you to confirm.`
+              : `Hi ${name}. A simulated test payment of ${formatKes(context.depositKes)} was recorded for ${ref}. No M-Pesa charge was made. The remaining ${formatKes(balanceDueOnTheDayKes(context.totalKes, context.depositKes))} is due on the day. We'll contact you to confirm.`,
         },
       ];
     case "confirmed":
@@ -137,6 +151,7 @@ export async function advanceBooking(
   bookingId: string,
   to: BookingStatus,
   payments: PaymentProvider = simulatedPaymentProvider,
+  notes?: { receipt?: string | null },
 ): Promise<TransitionResult> {
   await expireLapsedQuoteHolds(supabase);
 
@@ -230,7 +245,7 @@ export async function advanceBooking(
         error: "This booking was changed by someone else. Refresh and try again.",
       };
     }
-    await notify(supabase, booking, to, depositKes);
+    await notify(supabase, booking, to, depositKes, noticeFor(payments, notes));
     return { ok: true, status: to };
   }
 
@@ -278,8 +293,19 @@ export async function advanceBooking(
     };
   }
 
-  await notify(supabase, booking, to, depositKes);
+  await notify(supabase, booking, to, depositKes, noticeFor(payments, notes));
   return { ok: true, status: to };
+}
+
+function noticeFor(
+  payments: PaymentProvider,
+  notes?: { receipt?: string | null },
+): PipelineNotice {
+  return {
+    guestPaysWithMpesa: readPaymentProviderName() === "mpesa_daraja",
+    depositProvider: payments.name,
+    receipt: notes?.receipt ?? null,
+  };
 }
 
 function statusWriteError(message: string, code: string | undefined): TransitionResult {
@@ -312,6 +338,7 @@ async function notify(
   },
   to: BookingStatus,
   depositKes: number,
+  notice: PipelineNotice,
 ): Promise<void> {
   const vendorPhones: string[] = [];
   for (const addon of booking.booking_addons) {
@@ -335,7 +362,7 @@ async function notify(
         guestCount: booking.guest_count,
         totalKes: booking.total_client_kes,
         depositKes,
-      }),
+      }, notice),
     );
   } catch (error) {
     console.error("Dispatch failed for booking", booking.reference_code, error);

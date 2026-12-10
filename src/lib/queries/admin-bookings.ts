@@ -9,7 +9,7 @@ const LIST_COLUMNS =
   "id, reference_code, status, client_name, event_date, guest_count, total_client_kes, estimated_margin_kes, venues(title)" as const;
 
 const DETAIL_COLUMNS =
-  "id, reference_code, status, client_name, client_phone, event_date, guest_count, event_type, total_client_kes, total_internal_cost_kes, estimated_margin_kes, deposit_kes, hold_expires_at, payment_reference, created_at, venues(title, area, owner_private_phone, base_price_kes), booking_addons(id, category, fulfillment_type, client_price_kes, partner_cost_kes, vendors(name, private_phone)), dispatch_logs(id, recipient_type, channel, message_payload, created_at), payments(id, kind, amount_kes, status, provider, provider_reference, idempotency_key, created_at)" as const;
+  "id, reference_code, status, client_name, client_phone, event_date, guest_count, event_type, total_client_kes, total_internal_cost_kes, estimated_margin_kes, deposit_kes, hold_expires_at, payment_reference, created_at, venues(title, area, owner_private_phone, base_price_kes), booking_addons(id, category, fulfillment_type, client_price_kes, partner_cost_kes, vendors(name, private_phone)), dispatch_logs(id, recipient_type, channel, message_payload, created_at), payments(id, kind, amount_kes, status, provider, provider_reference, idempotency_key, raw_response, created_at)" as const;
 
 export async function listBookings(status: BookingStatus | undefined) {
   const supabase = createAdminClient();
