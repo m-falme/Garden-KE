@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MapPin, Users } from "lucide-react";
@@ -9,10 +10,17 @@ import { VenueGallery } from "@/components/venue-gallery";
 import { PriceBreakdown } from "@/components/price-breakdown";
 import { hasLivePublicSupabase } from "@/lib/env";
 import { readGallery, venuePhotoList } from "@/lib/listing-images";
+import {
+  jsonLdHtml,
+  venueJsonLd,
+  venueListingFromRow,
+  venuePageMetadata,
+} from "@/lib/listing-metadata";
 import { formatKes } from "@/lib/pricing";
 import { allowSampleBookings } from "@/lib/sample-bookings";
 import { getVendorsForArea } from "@/lib/queries/vendors";
 import { getActiveVenueSlugs, getVenueBySlug } from "@/lib/queries/venues";
+import { NOINDEX, getSiteUrl } from "@/lib/site";
 import { SPACE_LABELS, getInclusions } from "@/lib/venue-display";
 
 type VenuePageProps = PageProps<"/venues/[slug]">;
@@ -28,6 +36,17 @@ export async function generateStaticParams() {
 
   const slugs = await getActiveVenueSlugs();
   return slugs.map(({ slug }) => ({ slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: VenuePageProps): Promise<Metadata> {
+  const { slug } = await params;
+  if (!hasLivePublicSupabase()) return { title: "Space", robots: NOINDEX };
+
+  const venue = await getVenueBySlug(slug);
+  if (!venue) return { title: "Space", robots: NOINDEX };
+  return venuePageMetadata(venueListingFromRow(venue));
 }
 
 export default function VenuePage({ params }: VenuePageProps) {
@@ -62,9 +81,16 @@ async function VenueDetails({ params }: { params: VenuePageProps["params"] }) {
     gallery: readGallery(venue.gallery),
   });
   const closed = venue.is_simulated && !sampleBookingsAllowed;
+  const listing = venueListingFromRow(venue);
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLdHtml(venueJsonLd(listing, getSiteUrl().origin)),
+        }}
+      />
       <Link
         href="/"
         className="mb-3 inline-flex h-11 items-center gap-2 text-sm font-semibold text-primary"

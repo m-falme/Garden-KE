@@ -4,7 +4,7 @@ import { BookingLookupForm } from "@/components/booking-lookup-form";
 
 export const metadata: Metadata = {
     title: "My bookings",
-    robots: { index: false },
+    robots: { index: false, follow: false },
 };
 
 type BookingPageProps = {

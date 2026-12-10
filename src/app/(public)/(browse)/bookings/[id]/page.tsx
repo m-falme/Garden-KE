@@ -31,7 +31,7 @@ import { getBookingTracking } from "@/lib/queries/booking-tracking";
 
 export const metadata: Metadata = {
   title: "Booking status",
-  robots: { index: false },
+  robots: { index: false, follow: false },
 };
 
 type BookingPageProps = { params: Promise<{ id: string }> };

@@ -1,13 +1,14 @@
-import type { Metadata } from "next";
 import { VendorDirectory } from "@/components/vendor-directory";
 import { hasLivePublicSupabase } from "@/lib/env";
 import { getActiveVendors } from "@/lib/queries/vendors";
+import { publicPageMetadata } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata = publicPageMetadata({
   title: "Vendors",
   description:
     "Sound, catering, and photography you can add when you request a Bustani space.",
-};
+  path: "/vendors",
+});
 
 export default async function VendorsPage() {
   const vendors = hasLivePublicSupabase() ? await getActiveVendors() : [];

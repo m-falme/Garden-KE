@@ -17,7 +17,7 @@ import { getBookingSummary } from "@/lib/queries/booking-summary";
 
 export const metadata: Metadata = {
   title: "Request sent",
-  robots: { index: false },
+  robots: { index: false, follow: false },
 };
 
 type RequestSentPageProps = { params: Promise<{ id: string }> };

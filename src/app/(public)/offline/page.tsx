@@ -6,7 +6,7 @@ import { ReloadButton } from "./reload-button";
 
 export const metadata: Metadata = {
     title: "Offline",
-    robots: { index: false },
+    robots: { index: false, follow: false },
 };
 
 export default function OfflinePage() {

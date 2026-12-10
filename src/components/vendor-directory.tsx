@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   CARD_IMAGE_SIZES,
@@ -130,6 +131,7 @@ export function VendorDirectory({ vendors }: { vendors: PublicVendor[] }) {
           const photo = listingPhoto(vendor.image_url, vendor.image_alt, vendor.name);
           return (
             <li key={vendor.id} className="overflow-hidden rounded-3xl border bg-card">
+              <Link href={`/vendors/${vendor.id}`} className="block">
               <div className="relative aspect-[3/2] bg-muted">
                 {photo ? (
                   <ListingImage src={photo.src} alt={photo.alt} sizes={CARD_IMAGE_SIZES} />
@@ -157,6 +159,7 @@ export function VendorDirectory({ vendors }: { vendors: PublicVendor[] }) {
                   {formatKes(vendor.client_price_kes)}
                 </p>
               </div>
+              </Link>
             </li>
           );
         })}

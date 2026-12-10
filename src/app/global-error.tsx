@@ -9,7 +9,11 @@ type GlobalErrorProps = {
 
 export default function GlobalError({ error, reset }: GlobalErrorProps) {
     return (
-        <html lang="en">
+        <html lang="en-KE">
+            <head>
+                <meta name="robots" content="noindex, nofollow" />
+                <title>Something went wrong · Bustani</title>
+            </head>
             <body className="bg-background text-foreground">
                 <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col items-center justify-center gap-4 px-4 text-center">
                     <h1 className="text-2xl font-bold">Something went wrong</h1>
