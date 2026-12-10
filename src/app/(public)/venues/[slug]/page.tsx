@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MapPin } from "lucide-react";
 import { EventBuilder } from "@/components/event-builder";
+import { SiteFooter } from "@/components/site-footer";
 import { SampleListingBadge } from "@/components/sample-listing-badge";
 import { hasLivePublicSupabase } from "@/lib/env";
 import { allowSampleBookings } from "@/lib/sample-bookings";
@@ -31,9 +32,12 @@ export async function generateStaticParams() {
 
 export default function VenuePage({ params }: VenuePageProps) {
   return (
-    <Suspense fallback={<VenueSkeleton />}>
-      <VenueDetails params={params} />
-    </Suspense>
+    <>
+      <Suspense fallback={<VenueSkeleton />}>
+        <VenueDetails params={params} />
+      </Suspense>
+      <SiteFooter />
+    </>
   );
 }
 

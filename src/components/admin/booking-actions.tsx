@@ -6,6 +6,7 @@ import {
   markRefundPaidAction,
   updateQuoteAction,
 } from "@/app/actions/admin-bookings";
+import { DepositConsentLine } from "@/components/legal-consent";
 import {
   STATUS_LABELS,
   getNextStatuses,
@@ -165,11 +166,14 @@ export function BookingActions({
       )}
 
       {status === "quoting" && (
-        <p className="text-sm text-muted-foreground">
-          {collectsMpesa
-            ? "The guest pays the deposit from their booking page. M-Pesa sends a prompt to their phone. The quote holds the date for 24 hours."
-            : "Recording the deposit is a simulated test payment. M-Pesa is not called. The quote holds the date for 24 hours."}
-        </p>
+        <div className="flex flex-col gap-2">
+          <p className="text-sm text-muted-foreground">
+            {collectsMpesa
+              ? "The guest pays the deposit from their booking page. M-Pesa sends a prompt to their phone. The quote holds the date for 24 hours."
+              : "Recording the deposit is a simulated test payment. M-Pesa is not called. The quote holds the date for 24 hours."}
+          </p>
+          <DepositConsentLine />
+        </div>
       )}
 
       {refundPaymentId && (

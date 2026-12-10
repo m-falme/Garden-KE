@@ -1,0 +1,100 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`legal page structure > matches the privacy outline 1`] = `
+[
+  {
+    "heading": "Who is responsible",
+    "id": "controller",
+  },
+  {
+    "heading": "What we collect",
+    "id": "what-we-collect",
+  },
+  {
+    "heading": "Why we use it",
+    "id": "why",
+  },
+  {
+    "heading": "Who we share it with",
+    "id": "sharing",
+  },
+  {
+    "heading": "Storage outside Kenya",
+    "id": "transfer",
+  },
+  {
+    "heading": "How long we keep it",
+    "id": "retention",
+  },
+  {
+    "heading": "Cookies and storage on your device",
+    "id": "cookies",
+  },
+  {
+    "heading": "Your rights",
+    "id": "rights",
+  },
+  {
+    "heading": "How to complain",
+    "id": "complain",
+  },
+]
+`;
+
+exports[`legal page structure > matches the refunds outline 1`] = `
+[
+  {
+    "heading": "The deposit",
+    "id": "deposit",
+  },
+  {
+    "heading": "When a cancellation is refunded",
+    "id": "when",
+  },
+  {
+    "heading": "How a refund is paid",
+    "id": "how",
+  },
+  {
+    "heading": "Contact",
+    "id": "contact",
+  },
+]
+`;
+
+exports[`legal page structure > matches the terms outline 1`] = `
+[
+  {
+    "heading": "Bustani is a marketplace",
+    "id": "marketplace",
+  },
+  {
+    "heading": "Sending a request",
+    "id": "request",
+  },
+  {
+    "heading": "The quote and the 24-hour hold",
+    "id": "quote-hold",
+  },
+  {
+    "heading": "The deposit and the balance",
+    "id": "deposit",
+  },
+  {
+    "heading": "Cancellation",
+    "id": "cancellation",
+  },
+  {
+    "heading": "Venues, vendors, and you",
+    "id": "responsibilities",
+  },
+  {
+    "heading": "Liability",
+    "id": "liability",
+  },
+  {
+    "heading": "Changes, contact, and Kenyan law",
+    "id": "law",
+  },
+]
+`;

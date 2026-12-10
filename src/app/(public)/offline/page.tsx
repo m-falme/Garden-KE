@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { WifiOff } from "lucide-react";
+import { SiteFooter } from "@/components/site-footer";
 import { ReloadButton } from "./reload-button";
 
 export const metadata: Metadata = {
@@ -10,7 +11,8 @@ export const metadata: Metadata = {
 
 export default function OfflinePage() {
     return (
-        <main className="flex min-h-dvh flex-col items-center justify-center gap-4 px-5 text-center ">
+        <>
+        <main className="flex min-h-dvh flex-col items-center justify-center gap-4 px-5 text-center">
             <span className="flex size-16 items-center justify-center rounded-full bg-secondary text-primary">
                 <WifiOff className="size-8" aria-hidden="true" />
             </span>
@@ -28,5 +30,7 @@ export default function OfflinePage() {
                 </Link>
             </div>
         </main>
+        <SiteFooter />
+        </>
     );
 }

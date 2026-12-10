@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { hasBookingAccess } from "@/lib/booking-access";
 import { Check } from "lucide-react";
 import { z } from "zod";
+import { SiteFooter } from "@/components/site-footer";
 import { SummaryRow } from "@/components/summary-row";
 import {
   categoryLabel,
@@ -23,9 +24,12 @@ type RequestSentPageProps = { params: Promise<{ id: string }> };
 
 export default function RequestSentPage({ params }: RequestSentPageProps) {
   return (
-    <Suspense fallback={<SummarySkeleton />}>
-      <Summary params={params} />
-    </Suspense>
+    <>
+      <Suspense fallback={<SummarySkeleton />}>
+        <Summary params={params} />
+      </Suspense>
+      <SiteFooter />
+    </>
   );
 }
 

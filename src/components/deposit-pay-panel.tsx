@@ -6,6 +6,7 @@ import {
   payDepositAction,
   pollDepositAction,
 } from "@/app/actions/guest-deposit";
+import { DepositConsentLine } from "@/components/legal-consent";
 import { formatKes } from "@/lib/pricing";
 
 type Phase =
@@ -179,6 +180,7 @@ export function DepositPayPanel({
               {error}
             </p>
           )}
+          <DepositConsentLine />
           <button
             type="submit"
             disabled={isPending || phone.trim() === ""}
