@@ -9,7 +9,12 @@ import { requireAdmin } from "@/lib/auth/admin";
 import { mpesaPaymentsEnabled, paymentPromptMode } from "@/lib/daraja/config";
 import { adminLedgerNote } from "@/lib/payment-copy";
 import { isCheckoutRequestId } from "@/lib/daraja/phone";
-import { paymentProviderLabel, readLedgerFacts } from "@/lib/guest-pay";
+import {
+  customerFailureReason,
+  paymentProviderLabel,
+  readLedgerFacts,
+  readResultCode,
+} from "@/lib/guest-pay";
 import type { Json } from "@/types/database";
 import {
   FULFILLMENT_LABELS,
@@ -45,15 +50,20 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function LedgerFacts({ raw, status }: { raw: Json | null; status: string }) {
   const facts = readLedgerFacts(raw);
+  const failed = status === "failed" || status === "cancelled";
+  const code = readResultCode(raw);
   const reason = facts.refundRequired
     ? facts.refundReason
-    : status === "failed" || status === "cancelled"
-      ? facts.failureReason
+    : failed
+      ? customerFailureReason(raw)
       : null;
   return (
     <div className="mt-2 flex flex-col gap-1 text-muted-foreground">
       <p>M-Pesa receipt: {facts.receipt ?? "Not received"}</p>
       {reason && <p>{reason}</p>}
+      {failed && !facts.refundRequired && code !== null && code !== 0 && (
+        <p>M-Pesa result code {code}.</p>
+      )}
     </div>
   );
 }

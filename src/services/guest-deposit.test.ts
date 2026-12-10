@@ -6,7 +6,7 @@ import {
   type GuestPaymentRow,
 } from "@/services/guest-deposit";
 import type { PaymentProvider } from "@/services/payment.service";
-import { guestPayPanel, guestStatusCopy } from "@/lib/guest-pay";
+import { customerFailureReason, guestPayPanel, guestStatusCopy } from "@/lib/guest-pay";
 
 const bookingId = "11111111-1111-4111-8111-111111111111";
 
@@ -206,5 +206,42 @@ describe("guest pay panel", () => {
       phase: "failed",
       failureReason: "The M-Pesa request was cancelled.",
     });
+    expect(
+      guestPayPanel({
+        ...base,
+        mpesaEnabled: true,
+        status: "quoting",
+        payments: [
+          {
+            kind: "deposit",
+            status: "failed",
+            provider: "mpesa_daraja",
+            provider_reference: null,
+            raw_response: {
+              resultCode: 1,
+              failureReason: "M-Pesa declined the payment because the balance was too low.",
+              resultDesc: "The balance is insufficient for the transaction.",
+            },
+            created_at: "2026-12-10T11:00:00.000Z",
+          },
+        ],
+      }),
+    ).toMatchObject({
+      phase: "failed",
+      failureReason: "Your M-Pesa payment didn't go through.",
+    });
+    expect(
+      customerFailureReason({
+        failureReason: "The M-Pesa prompt timed out before a PIN was entered.",
+      }),
+    ).toBe("The M-Pesa prompt timed out.");
+    expect(
+      customerFailureReason({
+        failureReason: "M-Pesa rejected the PIN.",
+      }),
+    ).toBe("Your M-Pesa payment didn't go through.");
+    expect(
+      customerFailureReason({ resultCode: 2001, failureReason: "M-Pesa rejected the PIN." }),
+    ).not.toMatch(/pin|balance/i);
   });
 });

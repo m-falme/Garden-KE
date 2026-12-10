@@ -8,7 +8,7 @@ import {
   pollDepositAction,
 } from "@/app/actions/guest-deposit";
 import { DepositConsentLine } from "@/components/legal-consent";
-import { SANDBOX_PROMPT_NOTE } from "@/lib/payment-copy";
+import { MPESA_DECLINED_REASON, SANDBOX_PROMPT_NOTE } from "@/lib/payment-copy";
 import { phoneEntryNote } from "@/lib/phone-entry";
 import { formatKes } from "@/lib/pricing";
 
@@ -188,8 +188,8 @@ export function DepositPayPanel({
       )}
       {phase === "failed" && !holdOver && (
         <p role="alert" className="rounded-2xl bg-destructive/10 p-3 text-sm text-destructive">
-          {failureReason ?? "The M-Pesa prompt did not go through."} You can try
-          again while the hold lasts.
+          {failureReason ?? MPESA_DECLINED_REASON} You can try again while the hold
+          lasts.
         </p>
       )}
 

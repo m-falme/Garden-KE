@@ -3,10 +3,13 @@ import { CLIENT_STATUS_COPY } from "@/lib/client-status";
 import { balanceDueOnTheDayKes } from "@/lib/deposit";
 import type { BookingStatus } from "@/lib/booking-status";
 import {
+  MPESA_DECLINED_REASON,
+  MPESA_TIMED_OUT_REASON,
   paidDepositMessage,
   quotingStatusMessage,
   type PaymentPromptMode,
 } from "@/lib/payment-copy";
+import { failureForCode } from "@/services/daraja-settlement";
 import type { Json } from "@/types/database";
 
 export type LedgerFacts = {
@@ -41,6 +44,35 @@ export function readLedgerFacts(raw: Json | null | undefined): LedgerFacts {
 
 export function paymentProviderLabel(provider: string): string {
   return provider === "mpesa_daraja" ? "M-Pesa" : "Simulated";
+}
+
+export function readResultCode(raw: Json | null | undefined): number | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const code = (raw as Record<string, Json | undefined>).resultCode;
+  return typeof code === "number" && Number.isInteger(code) ? code : null;
+}
+
+const LEGACY_DECLINED = new Set([
+  "M-Pesa declined the payment because the balance was too low.",
+  "M-Pesa rejected the PIN.",
+  "The M-Pesa request expired.",
+  "M-Pesa could not reach this phone.",
+  "M-Pesa did not complete the payment.",
+]);
+
+const ACCOUNT_DETAIL = /balance too low|insufficient balance|insufficient funds|rejected the pin|wrong pin/i;
+
+/** Customer copy for a failed prompt. Prefers the result code over any stored sentence. */
+export function customerFailureReason(raw: Json | null | undefined): string | null {
+  const code = readResultCode(raw);
+  if (code !== null && code !== 0) return failureForCode(code).reason;
+  const stored = readLedgerFacts(raw).failureReason;
+  if (!stored) return null;
+  if (stored === "The M-Pesa prompt timed out before a PIN was entered.") {
+    return MPESA_TIMED_OUT_REASON;
+  }
+  if (LEGACY_DECLINED.has(stored) || ACCOUNT_DETAIL.test(stored)) return MPESA_DECLINED_REASON;
+  return stored;
 }
 
 export type GuestPayPhase =
@@ -197,7 +229,7 @@ export function guestPayPanel(input: {
       holdExpiresAt: input.holdExpiresAt,
       phone: input.phone,
       phase: "failed",
-      failureReason: readLedgerFacts(latest.raw_response).failureReason,
+      failureReason: customerFailureReason(latest.raw_response),
     });
   }
 

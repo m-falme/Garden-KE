@@ -1,5 +1,10 @@
 import type { BookingStatus } from "@/lib/booking-status";
 import type { DarajaEvent } from "@/lib/daraja/payload";
+import {
+  MPESA_CANCELLED_REASON,
+  MPESA_DECLINED_REASON,
+  MPESA_TIMED_OUT_REASON,
+} from "@/lib/payment-copy";
 
 export const AMOUNT_MISMATCH_REASON =
   "M-Pesa took a different amount from the deposit due. The date was not confirmed. A refund is owed and is not sent automatically.";
@@ -14,42 +19,19 @@ export const NOT_WAITING_REASON =
   "The booking was no longer waiting for a deposit when the payment arrived. A refund is owed and is not sent automatically.";
 
 const FAILURES: Record<number, { status: "failed" | "cancelled"; reason: string }> = {
-  1: {
-    status: "failed",
-    reason: "M-Pesa declined the payment because the balance was too low.",
-  },
-  1032: {
-    status: "cancelled",
-    reason: "The M-Pesa request was cancelled.",
-  },
-  1037: {
-    status: "failed",
-    reason: "The M-Pesa prompt timed out before a PIN was entered.",
-  },
-  2001: {
-    status: "failed",
-    reason: "M-Pesa rejected the PIN.",
-  },
-  1019: {
-    status: "failed",
-    reason: "The M-Pesa request expired.",
-  },
-  1001: {
-    status: "failed",
-    reason: "M-Pesa could not reach this phone.",
-  },
+  1: { status: "failed", reason: MPESA_DECLINED_REASON },
+  1001: { status: "failed", reason: MPESA_DECLINED_REASON },
+  1019: { status: "failed", reason: MPESA_DECLINED_REASON },
+  1032: { status: "cancelled", reason: MPESA_CANCELLED_REASON },
+  1037: { status: "failed", reason: MPESA_TIMED_OUT_REASON },
+  2001: { status: "failed", reason: MPESA_DECLINED_REASON },
 };
 
 export function failureForCode(resultCode: number): {
   status: "failed" | "cancelled";
   reason: string;
 } {
-  return (
-    FAILURES[resultCode] ?? {
-      status: "failed",
-      reason: "M-Pesa did not complete the payment.",
-    }
-  );
+  return FAILURES[resultCode] ?? { status: "failed", reason: MPESA_DECLINED_REASON };
 }
 
 export type PaymentPhase = "pending" | "succeeded" | "failed" | "cancelled";

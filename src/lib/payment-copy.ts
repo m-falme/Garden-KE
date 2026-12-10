@@ -39,6 +39,13 @@ export function requestSentDepositStep(mode: PaymentPromptMode): string {
 export const SANDBOX_PROMPT_NOTE =
   "Safaricom sends a test prompt to this phone. No real money moves.";
 
+/** Shown when M-Pesa declines a prompt. The booking page adds the hold retry line. */
+export const MPESA_DECLINED_REASON = "Your M-Pesa payment didn't go through.";
+
+export const MPESA_CANCELLED_REASON = "The M-Pesa request was cancelled.";
+
+export const MPESA_TIMED_OUT_REASON = "The M-Pesa prompt timed out.";
+
 export function quotingStatusMessage(mode: PaymentPromptMode): string {
   if (mode === "sandbox") {
     return "Your date is held for 24 hours. Pay the deposit below. Safaricom sends a test prompt. No real money moves. The rest is due on the day and is not collected in the app.";
