@@ -103,5 +103,44 @@ jobs:
             if to_regclass('public.bookings_one_hold_per_venue_date') is null then
               raise exception 'one-hold-per-date index was not created';
             end if;
+            if to_regclass('public.rate_limit_buckets') is null then
+              raise exception 'rate_limit_buckets table was not created';
+            end if;
+            if to_regprocedure('public.consume_rate_limit(text, integer, integer)') is null then
+              raise exception 'consume_rate_limit was not created';
+            end if;
+            if to_regprocedure('public.venue_date_is_available(text, date)') is null then
+              raise exception 'venue_date_is_available was not created';
+            end if;
+            if has_sequence_privilege('anon', 'public.booking_reference_seq', 'USAGE') then
+              raise exception 'anon can still use booking_reference_seq';
+            end if;
+            if has_function_privilege('anon', 'public.set_updated_at()', 'EXECUTE') then
+              raise exception 'anon can still execute set_updated_at';
+            end if;
+            if has_function_privilege('authenticated', 'public.set_updated_at()', 'EXECUTE') then
+              raise exception 'authenticated can still execute set_updated_at';
+            end if;
+            if not has_function_privilege(
+              'anon',
+              'public.venue_date_is_available(text, date)',
+              'EXECUTE'
+            ) then
+              raise exception 'anon cannot execute venue_date_is_available';
+            end if;
+            if has_function_privilege(
+              'anon',
+              'public.consume_rate_limit(text, integer, integer)',
+              'EXECUTE'
+            ) then
+              raise exception 'anon can execute consume_rate_limit';
+            end if;
+            if not has_function_privilege(
+              'service_role',
+              'public.consume_rate_limit(text, integer, integer)',
+              'EXECUTE'
+            ) then
+              raise exception 'service_role cannot execute consume_rate_limit';
+            end if;
           end $$;
           SQL

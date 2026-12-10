@@ -3,7 +3,15 @@ import { Suspense, type ReactNode } from "react";
 import { signOutAdmin } from "@/app/actions/admin-auth";
 import { requireAdmin } from "@/lib/auth/admin";
 
-export default async function PanelLayout({ children }: { children: ReactNode }) {
+export default function PanelLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading...</p>}>
+      <AuthorizedPanel>{children}</AuthorizedPanel>
+    </Suspense>
+  );
+}
+
+async function AuthorizedPanel({ children }: { children: ReactNode }) {
   await requireAdmin();
 
   return (
