@@ -21,6 +21,7 @@ import { allowSampleBookings } from "@/lib/sample-bookings";
 import { getVendorsForArea } from "@/lib/queries/vendors";
 import { getActiveVenueSlugs, getVenueBySlug } from "@/lib/queries/venues";
 import { NOINDEX, getSiteUrl } from "@/lib/site";
+import { formatPlace } from "@/lib/place";
 import { SPACE_LABELS, getInclusions } from "@/lib/venue-display";
 
 type VenuePageProps = PageProps<"/venues/[slug]">;
@@ -116,7 +117,7 @@ async function VenueDetails({ params }: { params: VenuePageProps["params"] }) {
             </h1>
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <MapPin className="size-4 shrink-0" aria-hidden="true" />
-              {venue.area}, Nairobi · {SPACE_LABELS[venue.space_type]}
+              {formatPlace(venue.area)} · {SPACE_LABELS[venue.space_type]}
             </p>
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <Users className="size-4 shrink-0" aria-hidden="true" />

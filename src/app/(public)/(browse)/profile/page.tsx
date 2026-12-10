@@ -10,7 +10,8 @@ import {
 } from "lucide-react";
 import { InstallCard } from "@/components/install-card";
 import { getSupportWhatsAppUrl } from "@/lib/contact";
-import { FAQS, HOW_IT_WORKS } from "@/lib/profile-content";
+import { paymentPromptMode } from "@/lib/daraja/config";
+import { faqs, howItWorks } from "@/lib/profile-content";
 import { publicPageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = publicPageMetadata({
@@ -71,7 +72,7 @@ export default function ProfilePage() {
           How it works
         </h2>
         <ol className="flex flex-col gap-4">
-          {HOW_IT_WORKS.map((step, index) => (
+          {howItWorks(paymentPromptMode()).map((step, index) => (
             <li key={step.title} className="flex items-start gap-3">
               <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">
                 {index + 1}
@@ -91,7 +92,7 @@ export default function ProfilePage() {
         <h2 id="faq-heading" className="font-heading text-xl font-bold">
           Good to know
         </h2>
-        {FAQS.map((faq) => (
+        {faqs(paymentPromptMode()).map((faq) => (
           <details
             key={faq.question}
             className="group rounded-2xl border bg-card px-4"

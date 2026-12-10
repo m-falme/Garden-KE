@@ -13,6 +13,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "check:db": "tsx --env-file=.env.local scripts/check-privacy.ts && tsx --env-file=.env.local scripts/check-booking.ts && tsx --env-file=.env.local scripts/check-pipeline.ts && tsx --env-file=.env.local scripts/check-quote.ts && tsx --env-file=.env.local scripts/check-lookup.ts && tsx --env-file=.env.local scripts/check-availability.ts && tsx --env-file=.env.local scripts/check-request-date.ts",
+    "daraja:check": "tsx --env-file=.env.local scripts/daraja-check.ts",
     "daraja:smoke": "tsx --env-file=.env.local scripts/daraja-smoke.ts"
   },
   "dependencies": {

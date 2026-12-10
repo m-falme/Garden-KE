@@ -12,6 +12,8 @@ import {
   clientAddonLabel,
   formatEventDate,
 } from "@/lib/format";
+import { paymentPromptMode } from "@/lib/daraja/config";
+import { requestSentDepositStep } from "@/lib/payment-copy";
 import { formatKes } from "@/lib/pricing";
 import { getBookingSummary } from "@/lib/queries/booking-summary";
 
@@ -111,12 +113,7 @@ async function Summary({ params }: RequestSentPageProps) {
         <ol className="flex flex-col gap-3 text-sm leading-relaxed">
           <li>1. We check the date with the venue and your crew.</li>
           <li>2. When the quote is ready, the date is held for 24 hours.</li>
-          <li>
-            3. You pay a 30% deposit in the app to keep the hold. Until live
-            M-Pesa is switched on, that prompt is a simulated test payment and
-            does not charge your phone. The other 70% is due on the day, outside
-            the app.
-          </li>
+          <li>3. {requestSentDepositStep(paymentPromptMode())}</li>
         </ol>
       </section>
 

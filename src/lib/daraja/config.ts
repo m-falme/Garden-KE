@@ -1,4 +1,7 @@
+import type { PaymentPromptMode } from "@/lib/payment-copy";
 import type { PaymentProviderName } from "@/services/payment.service";
+
+export type { PaymentPromptMode };
 
 type EnvSource = {
   [key: string]: string | undefined;
@@ -35,6 +38,58 @@ export function darajaOrigin(environment: string): string {
 
 export function darajaCallbackPath(secret: string): string {
   return `/api/payments/daraja/callback/${secret}`;
+}
+
+/**
+ * CallBackURL sent only when local development is not receiving callbacks.
+ * It is https so the sandbox request is well formed. Safaricom cannot reach
+ * this machine. The booking page updates from the STK Query instead.
+ */
+export const LOCAL_DEV_STK_CALLBACK_URL =
+  "https://localhost/api/payments/daraja/callback/local";
+
+export function paymentPromptMode(env: EnvSource = process.env): PaymentPromptMode {
+  let provider: PaymentProviderName;
+  try {
+    provider = readPaymentProviderName(env);
+  } catch {
+    return "simulated";
+  }
+  if (provider !== "mpesa_daraja") return "simulated";
+  const environment = env.DARAJA_ENV?.trim() || "sandbox";
+  if (environment === "production") return "live";
+  if (environment === "sandbox") return "sandbox";
+  return "live";
+}
+
+function isLocalHttpOrigin(value: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  const host = url.hostname.toLowerCase();
+  return (
+    url.protocol === "http:" &&
+    (host === "localhost" || host === "127.0.0.1") &&
+    url.username === "" &&
+    url.password === "" &&
+    url.pathname === "/" &&
+    url.search === "" &&
+    url.hash === ""
+  );
+}
+
+/**
+ * Development and test may omit the public callback, or set http://localhost
+ * (any port). Production always requires a public https origin.
+ */
+export function darajaCallbackSkipped(env: EnvSource): boolean {
+  const nodeEnv = env.NODE_ENV?.trim() ?? "";
+  if (nodeEnv === "" || nodeEnv === "production") return false;
+  const base = env.DARAJA_CALLBACK_BASE_URL?.trim() ?? "";
+  return base === "" || isLocalHttpOrigin(base);
 }
 
 export function darajaCallbackUrl(base: string, secret: string): string {
@@ -113,6 +168,7 @@ export function readDarajaCredentials(
 }
 
 export function readDarajaCallbackUrl(env: EnvSource = process.env): string {
+  if (darajaCallbackSkipped(env)) return LOCAL_DEV_STK_CALLBACK_URL;
   const base = env.DARAJA_CALLBACK_BASE_URL?.trim() ?? "";
   const secret = env.DARAJA_CALLBACK_SECRET?.trim() ?? "";
   if (base === "") {

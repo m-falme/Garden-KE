@@ -537,3 +537,143 @@ jobs:
             end if;
           end $$;
           SQL
+          echo "Re-applying sample catalogue"
+          psql -h localhost -U postgres -d bustani -v ON_ERROR_STOP=1 -f supabase/migrations/20261210233000_sample_catalogue.sql
+          psql -h localhost -U postgres -d bustani -v ON_ERROR_STOP=1 <<'SQL'
+          insert into public.venues (
+            title, slug, space_type, area, capacity_max, base_price_kes,
+            status, is_simulated, cover_image_url
+          ) values
+            ('Karen Rose Garden', 'karen-rose-garden', 'garden', 'Karen', 80, 35000, 'active', true, '/images/sample/karen-rose-garden-cover.webp'),
+            ('Kiambu Road Lawn', 'kiambu-road-lawn', 'lawn', 'Kiambu Road', 100, 45000, 'active', true, '/images/sample/kiambu-road-lawn-cover.webp'),
+            ('Lavington Jacaranda Garden', 'lavington-jacaranda-garden', 'garden', 'Lavington', 60, 32000, 'active', true, '/images/sample/lavington-jacaranda-garden-cover.webp'),
+            ('Ngong Hills View Lawn', 'ngong-hills-view-lawn', 'lawn', 'Ngong', 90, 38000, 'active', true, '/images/sample/ngong-hills-view-lawn-cover.webp'),
+            ('Runda Backyard', 'runda-backyard', 'backyard', 'Runda', 50, 28000, 'active', true, '/images/sample/runda-backyard-cover.webp'),
+            ('Syokimau Courtyard', 'syokimau-courtyard', 'courtyard', 'Syokimau', 40, 18000, 'active', true, '/images/sample/syokimau-courtyard-cover.webp')
+          on conflict (slug) do nothing;
+          insert into public.vendors (
+            id, name, category, partner_cost_kes, client_price_kes, status, is_simulated, image_url
+          ) values
+            ('00000000-0000-4000-8000-000000000001', 'Mtaani Sound Co.', 'sound', 4500, 6000, 'active', true, '/images/sample/mtaani-sound.webp'),
+            ('00000000-0000-4000-8000-000000000002', 'Savannah PA and DJ', 'sound', 3500, 5000, 'active', true, '/images/sample/savannah-pa-dj.webp'),
+            ('00000000-0000-4000-8000-000000000003', 'Choma Masters Catering', 'catering', 22000, 28000, 'active', true, '/images/sample/choma-masters.webp'),
+            ('00000000-0000-4000-8000-000000000004', 'Jiko Fresh Catering', 'catering', 18000, 24000, 'active', true, '/images/sample/jiko-fresh.webp'),
+            ('00000000-0000-4000-8000-000000000005', 'Kuvuma Lens Photography', 'photo', 7500, 10000, 'active', true, '/images/sample/kuvuma-lens.webp')
+          on conflict (id) do nothing;
+          do $$
+          declare
+            v_areas text[] := array[
+              'Karen', 'Lavington', 'Runda', 'Kitisuru', 'Muthaiga', 'Gigiri',
+              'Westlands', 'Kileleshwa', 'Ngong', 'Rongai', 'Kitengela', 'Syokimau',
+              'Athi River', 'Kiambu Road', 'Ruaka', 'Limuru', 'Tigoni', 'Ruiru',
+              'Thika Road', 'Juja', 'Machakos', 'Naivasha', 'Nanyuki'
+            ];
+            v_area text;
+          begin
+            if (select count(*) from public.venues where slug like 'sample-%') <> 32 then
+              raise exception 'expected 32 extra sample venues';
+            end if;
+            if (select count(*) from public.vendors where id::text like '00000000-0000-4000-8000-0000000001%') <> 25 then
+              raise exception 'expected 25 extra sample vendors';
+            end if;
+            if exists (
+              select 1 from public.venues
+              where slug like 'sample-%'
+                and (
+                  is_simulated is distinct from true
+                  or status is distinct from 'active'
+                  or owner_private_phone is not null
+                  or description not like 'Sample listing.%'
+                  or cover_image_url is null
+                  or cover_image_alt is null
+                  or jsonb_array_length(gallery) < 2
+                  or base_price_kes < 15000
+                  or base_price_kes > 350000
+                  or capacity_max < 30
+                  or capacity_max > 800
+                  or description like '%@%'
+                )
+            ) then
+              raise exception 'a sample venue breaks the catalogue rules';
+            end if;
+            if exists (
+              select 1 from public.vendors
+              where id::text like '00000000-0000-4000-8000-0000000001%'
+                and (
+                  is_simulated is distinct from true
+                  or status is distinct from 'active'
+                  or private_phone is not null
+                  or description not like 'Sample listing.%'
+                  or image_url is null
+                  or image_alt is null
+                  or client_price_kes < partner_cost_kes
+                  or description like '%@%'
+                )
+            ) then
+              raise exception 'a sample vendor breaks the catalogue rules';
+            end if;
+            if not exists (
+              select 1 from public.venues
+              where slug like 'sample-%' and title ilike '%rooftop%'
+            ) or not exists (
+              select 1 from public.venues
+              where slug like 'sample-%' and (title ilike '%farm%' or description ilike '%farm%')
+            ) then
+              raise exception 'catalogue is missing a rooftop or a farm';
+            end if;
+            if (select count(distinct space_type) from public.venues where slug like 'sample-%') < 4 then
+              raise exception 'catalogue is missing a space type';
+            end if;
+            if (select count(distinct category) from public.vendors where id::text like '00000000-0000-4000-8000-0000000001%') < 4 then
+              raise exception 'catalogue is missing a vendor category';
+            end if;
+            foreach v_area in array v_areas loop
+              if not exists (
+                select 1 from public.venues
+                where slug like 'sample-%' and area = v_area
+              ) then
+                raise exception 'catalogue is missing area %', v_area;
+              end if;
+            end loop;
+            if exists (
+              select 1 from (
+                select cover_image_url, lag(cover_image_url) over (order by title) as prev
+                from public.venues
+                where is_simulated and cover_image_url is not null
+              ) pairs
+              where cover_image_url = prev
+            ) then
+              raise exception 'adjacent sample covers match when sorted by title';
+            end if;
+            if exists (
+              select 1 from (
+                select cover_image_url, lag(cover_image_url) over (order by base_price_kes, title) as prev
+                from public.venues
+                where is_simulated and cover_image_url is not null
+              ) pairs
+              where cover_image_url = prev
+            ) then
+              raise exception 'adjacent sample covers match when sorted by price';
+            end if;
+            if exists (
+              select 1 from (
+                select cover_image_url, lag(cover_image_url) over (order by capacity_max desc, title) as prev
+                from public.venues
+                where is_simulated and cover_image_url is not null
+              ) pairs
+              where cover_image_url = prev
+            ) then
+              raise exception 'adjacent sample covers match when sorted by capacity';
+            end if;
+            if exists (
+              select 1 from (
+                select image_url, lag(image_url) over (order by name) as prev
+                from public.vendors
+                where is_simulated and image_url is not null
+              ) pairs
+              where image_url = prev
+            ) then
+              raise exception 'adjacent sample vendor photos match';
+            end if;
+          end $$;
+          SQL

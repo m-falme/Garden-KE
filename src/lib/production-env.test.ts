@@ -91,6 +91,29 @@ describe("production environment", () => {
     expect(() => assertProductionEnv(PRODUCTION)).not.toThrow();
   });
 
+  it("still requires an https callback in production and not in development", () => {
+    const withoutCallback: Record<string, string> = { ...MPESA };
+    delete withoutCallback.DARAJA_CALLBACK_BASE_URL;
+    delete withoutCallback.DARAJA_CALLBACK_SECRET;
+    expect(productionEnvProblems(withoutCallback).join("\n")).toContain(
+      "DARAJA_CALLBACK_BASE_URL",
+    );
+    expect(
+      productionEnvProblems({
+        ...withoutCallback,
+        NODE_ENV: "development",
+        DARAJA_ENV: "sandbox",
+        DARAJA_SHORTCODE: "174379",
+      }).join("\n"),
+    ).not.toContain("DARAJA_CALLBACK_BASE_URL");
+    expect(
+      productionEnvProblems({
+        ...MPESA,
+        DARAJA_CALLBACK_BASE_URL: "http://localhost:3000",
+      }).join("\n"),
+    ).toContain("https");
+  });
+
   it("rejects the sandbox shortcode only for the live Daraja environment", () => {
     expect(
       productionEnvProblems({ ...MPESA, DARAJA_SHORTCODE: "174379" }).join("\n"),

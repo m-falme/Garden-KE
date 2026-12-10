@@ -6,7 +6,8 @@ import { BookingActions } from "@/components/admin/booking-actions";
 import { MpesaRecheckButton } from "@/components/admin/mpesa-recheck";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { requireAdmin } from "@/lib/auth/admin";
-import { mpesaPaymentsEnabled } from "@/lib/daraja/config";
+import { mpesaPaymentsEnabled, paymentPromptMode } from "@/lib/daraja/config";
+import { adminLedgerNote } from "@/lib/payment-copy";
 import { isCheckoutRequestId } from "@/lib/daraja/phone";
 import { paymentProviderLabel, readLedgerFacts } from "@/lib/guest-pay";
 import type { Json } from "@/types/database";
@@ -81,6 +82,7 @@ export default async function AdminBookingPage({ params }: BookingPageProps) {
 
   const status = effectiveBookingStatus(booking.status, booking.hold_expires_at);
   const collectsMpesa = mpesaPaymentsEnabled();
+  const promptMode = paymentPromptMode();
   const paidWithMpesa = booking.payments.some(
     (payment) =>
       payment.kind === "deposit" &&
@@ -116,6 +118,7 @@ export default async function AdminBookingPage({ params }: BookingPageProps) {
         totalInternalCostKes={booking.total_internal_cost_kes}
         refundPaymentId={refundOwed?.id ?? null}
         collectsMpesa={collectsMpesa}
+        promptMode={promptMode}
         eventDate={booking.event_date}
         succeededDepositKes={
           booking.payments.find(
@@ -230,11 +233,7 @@ export default async function AdminBookingPage({ params }: BookingPageProps) {
             value={paymentReferenceLabel(booking.payment_reference)}
           />
         </dl>
-        <p className="text-sm text-muted-foreground">
-          {collectsMpesa
-            ? "The guest pays the 30% deposit from their booking page. The balance is paid on the day, outside the app. A refund row means money is owed. Marking it paid does not send M-Pesa."
-            : "The balance is paid on the day, outside the app. Deposits recorded here are simulated test payments. M-Pesa is not called."}
-        </p>
+        <p className="text-sm text-muted-foreground">{adminLedgerNote(promptMode)}</p>
         {booking.payments.length === 0 ? (
           <p className="text-sm text-muted-foreground">No ledger rows yet.</p>
         ) : (
