@@ -11,8 +11,14 @@ import {
 import { InstallCard } from "@/components/install-card";
 import { getSupportWhatsAppUrl } from "@/lib/contact";
 import { FAQS, HOW_IT_WORKS } from "@/lib/profile-content";
+import { publicPageMetadata } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Profile" };
+export const metadata: Metadata = publicPageMetadata({
+  title: "Profile",
+  description:
+    "Private gardens, lawns and backyards for small gatherings, with sound, catering and photography arranged for you.",
+  path: "/profile",
+});
 
 function QuickLink({
   href,

@@ -16,6 +16,8 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
 
     return (
         <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-4 px-5 text-center">
+            <title>Something went wrong · Bustani</title>
+            <meta name="robots" content="noindex, nofollow" />
             <span className="flex size-16 items-center justify-center rounded-full bg-destructive/10 text-destructive">
                 <TriangleAlert className="size-8" aria-hidden="true" />
             </span>

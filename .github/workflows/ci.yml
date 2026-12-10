@@ -43,6 +43,7 @@ jobs:
           # Reserved .invalid host. The app skips database prerender when it sees one.
           NEXT_PUBLIC_SUPABASE_URL: https://example.invalid
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+          NEXT_PUBLIC_SITE_URL: https://example.invalid
         run: npm run build
 
   migrations:

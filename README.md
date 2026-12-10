@@ -24,6 +24,8 @@ Node.js 20.9 or later. Continuous integration runs on Node.js 26.
    cp .env.example .env.local
    ```
 
+   `NEXT_PUBLIC_SITE_URL` is the public origin of the site, with no path (`https://bustani.example.com`). Canonical links, Open Graph images, `/robots.txt`, and `/sitemap.xml` use it. If it is missing, the build uses `https://example.invalid` so CI does not claim a real domain. Set the real origin before launch. `/robots.txt` allows crawling only when `VERCEL_ENV` is `production`. Any other value, including a local build, disallows the whole site.
+
    `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` come from the project's API settings. `SUPABASE_SECRET_KEY` stays on the server. It also signs the cookie that opens a booking status page and the keys stored by the rate limiter. `ADMIN_EMAILS` is a comma-separated list of accounts allowed into the control room. Leave it empty and `/admin` fails with a clear error instead of a login that can never succeed. Leave `ALLOW_SAMPLE_BOOKINGS` unset. Set it to `true` only when you want to book the sample catalogue on this machine.
 
    `PAYMENT_PROVIDER` stays `simulated` until you want a real M-Pesa prompt. `mpesa_daraja` uses the variables below. `DARAJA_ENV` defaults to `sandbox`, which is Safaricom's test API and does not move real money. The sandbox shortcode published by Safaricom is `174379` (test-only; do not use it in production). The sandbox passkey is the test passkey Safaricom publishes in the Daraja Lipa Na M-Pesa Online docs; paste that into `DARAJA_PASSKEY` and do not put it in source. `DARAJA_CALLBACK_BASE_URL` is the public https origin. The callback Safaricom calls is:
@@ -68,6 +70,10 @@ Node.js 20.9 or later. Continuous integration runs on Node.js 26.
 ## Continuous integration
 
 GitHub Actions typechecks, lints, and tests the app, audits production dependencies, and runs `next build`. The build uses placeholder public Supabase settings and does not need a live database. A separate job applies `supabase/migrations` to a throwaway Postgres.
+
+## Search
+
+The home page is the directory. `/sitemap.xml` lists that page, `/terms`, `/privacy`, `/refunds`, and active venues and vendors that are not sample listings. Admin, bookings, request receipts, and the offline page are left out. If the database cannot be reached, or the build is using the placeholder Supabase host, the sitemap keeps those static pages and omits listings. A venue share image is generated at `/venues/<slug>/og` with the name, area, and price from. When a venue has no cover photo, that generated image is the one used for Open Graph. The default share image is `/opengraph-image`.
 
 ## Sample listings
 

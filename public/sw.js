@@ -1,98 +1,35 @@
-const VERSION = "v1";
-const OFFLINE_CACHE = `bustani-offline-${VERSION}`;
-const STATIC_CACHE = `bustani-static-${VERSION}`;
-const PAGE_CACHE = `bustani-pages-${VERSION}`;
-const CURRENT_CACHES = [OFFLINE_CACHE, STATIC_CACHE, PAGE_CACHE];
-
+const CACHE_VERSION = "v2";
+const OFFLINE_CACHE = `bustani-offline-${CACHE_VERSION}`;
+const STATIC_CACHE = `bustani-static-${CACHE_VERSION}`;
+const CURRENT_CACHES = [OFFLINE_CACHE, STATIC_CACHE];
 const OFFLINE_URL = "/offline";
-const MAX_PAGES = 30;
-const MAX_STATIC_FILES = 120;
-const NETWORK_TIMEOUT_MS = 4000;
 
-const CACHEABLE_PATHS = new Set(["/", "/saved", "/profile", "/bookings"]);
-
-function isCacheablePage(pathname) {
-  return CACHEABLE_PATHS.has(pathname) || pathname.startsWith("/venues/");
+/* sw-policy:start */
+function hasPrefix(pathname, prefix) {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
-function withTimeout(promise, ms) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("Network timeout")), ms);
-    promise.then(
-      (value) => {
-        clearTimeout(timer);
-        resolve(value);
-      },
-      (error) => {
-        clearTimeout(timer);
-        reject(error);
-      },
-    );
-  });
+function isNeverIntercepted(pathname) {
+  return hasPrefix(pathname, "/admin") || hasPrefix(pathname, "/api");
 }
 
-async function trimCache(cacheName, maxEntries) {
-  const cache = await caches.open(cacheName);
-  const keys = await cache.keys();
-  const excess = keys.length - maxEntries;
-  for (let index = 0; index < excess; index += 1) {
-    await cache.delete(keys[index]);
-  }
+function isHashedStaticAsset(pathname) {
+  return pathname.startsWith("/_next/static/");
 }
 
-async function offlineResponse() {
-  const cached = await caches.match(OFFLINE_URL);
-  return cached ?? Response.error();
+function classifyRequest(request) {
+  if (request.method !== "GET") return "ignore";
+  if (!request.sameOrigin) return "ignore";
+  if (isNeverIntercepted(request.pathname)) return "ignore";
+  if (request.mode === "navigate") return "network-navigation";
+  if (isHashedStaticAsset(request.pathname)) return "cache-static";
+  return "ignore";
 }
 
-async function networkOnlyPage(request) {
-  try {
-    return await fetch(request);
-  } catch {
-    return offlineResponse();
-  }
+function isRetiredCache(name, current) {
+  return name.startsWith("bustani-") && !current.includes(name);
 }
-
-async function networkFirstPage(event) {
-  const { request } = event;
-  const cache = await caches.open(PAGE_CACHE);
-  const cached = await cache.match(request);
-
-  try {
-    const network = fetch(request);
-    const response = cached
-      ? await withTimeout(network, NETWORK_TIMEOUT_MS)
-      : await network;
-
-    if (response.ok) {
-      event.waitUntil(
-        cache
-          .put(request, response.clone())
-          .then(() => trimCache(PAGE_CACHE, MAX_PAGES)),
-      );
-    }
-    return response;
-  } catch {
-    return cached ?? (await offlineResponse());
-  }
-}
-
-async function cacheFirstAsset(event) {
-  const { request } = event;
-  const cache = await caches.open(STATIC_CACHE);
-  const cached = await cache.match(request);
-  if (cached) return cached;
-
-  const response = await fetch(request);
-  if (response.ok) {
-    event.waitUntil(
-      cache
-        .put(request, response.clone())
-        .then(() => trimCache(STATIC_CACHE, MAX_STATIC_FILES)),
-    );
-  }
-  return response;
-}
+/* sw-policy:end */
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -110,10 +47,7 @@ self.addEventListener("activate", (event) => {
       .then((names) =>
         Promise.all(
           names
-            .filter(
-              (name) =>
-                name.startsWith("bustani-") && !CURRENT_CACHES.includes(name),
-            )
+            .filter((name) => isRetiredCache(name, CURRENT_CACHES))
             .map((name) => caches.delete(name)),
         ),
       )
@@ -121,23 +55,43 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+async function networkNavigation(request) {
+  try {
+    return await fetch(request);
+  } catch {
+    const cached = await caches.match(OFFLINE_URL);
+    return cached || Response.error();
+  }
+}
+
+async function cacheFirstStatic(event) {
+  const cache = await caches.open(STATIC_CACHE);
+  const cached = await cache.match(event.request);
+  if (cached) return cached;
+
+  const response = await fetch(event.request);
+  if (response.ok) {
+    event.waitUntil(cache.put(event.request, response.clone()));
+  }
+  return response;
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-  if (request.method !== "GET") return;
-
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  const decision = classifyRequest({
+    method: request.method,
+    sameOrigin: url.origin === self.location.origin,
+    pathname: url.pathname,
+    mode: request.mode,
+  });
 
-  if (request.mode === "navigate") {
-    event.respondWith(
-      isCacheablePage(url.pathname)
-        ? networkFirstPage(event)
-        : networkOnlyPage(request),
-    );
+  if (decision === "ignore") return;
+
+  if (decision === "network-navigation") {
+    event.respondWith(networkNavigation(request));
     return;
   }
 
-  if (url.pathname.startsWith("/_next/static/")) {
-    event.respondWith(cacheFirstAsset(event));
-  }
+  event.respondWith(cacheFirstStatic(event));
 });

@@ -1,7 +1,5 @@
 import type { ReactElement } from "react";
-
-const BRAND_GREEN = "#1f5b40";
-const BRAND_CREAM = "#faf6ec";
+import { BRAND_CREAM, BRAND_GREEN } from "@/lib/brand";
 
 export function iconArt(glyphSize: number): ReactElement {
     return (

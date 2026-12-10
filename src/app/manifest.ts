@@ -1,29 +1,27 @@
 import type { MetadataRoute } from "next";
+import {
+  BRAND_CREAM,
+  BRAND_GREEN,
+  SITE_DESCRIPTION,
+  SITE_LOCALE,
+  SITE_NAME,
+} from "@/lib/brand";
+import { MANIFEST_ICONS } from "@/lib/pwa-icons";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Bustani",
-    short_name: "Bustani",
-    description:
-      "Find private gardens, lawns and backyards for your next outdoor event in Kenya.",
+    name: SITE_NAME,
+    short_name: SITE_NAME,
+    description: SITE_DESCRIPTION,
     id: "/",
     start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    lang: "en-KE",
-    background_color: "#faf6ec",
-    theme_color: "#1f5b40",
-    icons: [
-      { src: "/icons/192", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icons/512", sizes: "512x512", type: "image/png", purpose: "any" },
-      {
-        src: "/icons/maskable",
-        sizes: "512x512",
-        type: "image/png",
-        purpose: "maskable",
-      },
-    ],
+    lang: SITE_LOCALE,
+    background_color: BRAND_CREAM,
+    theme_color: BRAND_GREEN,
+    icons: MANIFEST_ICONS,
     shortcuts: [
       { name: "My bookings", url: "/bookings" },
       { name: "Saved spaces", url: "/saved" },
