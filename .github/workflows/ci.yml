@@ -196,6 +196,53 @@ jobs:
             then
               raise exception 'service_role cannot write the payments ledger';
             end if;
+            if not exists (
+              select 1
+              from information_schema.columns
+              where table_schema = 'public'
+                and table_name = 'payments'
+                and column_name = 'daraja_queried_at'
+                and data_type = 'timestamp with time zone'
+            ) then
+              raise exception 'daraja_queried_at column was not created';
+            end if;
+            if to_regprocedure('public.claim_daraja_query(uuid, integer)') is null then
+              raise exception 'claim_daraja_query was not created';
+            end if;
+            if has_function_privilege(
+              'anon',
+              'public.claim_daraja_query(uuid, integer)',
+              'EXECUTE'
+            ) or has_function_privilege(
+              'authenticated',
+              'public.claim_daraja_query(uuid, integer)',
+              'EXECUTE'
+            ) then
+              raise exception 'public roles can execute claim_daraja_query';
+            end if;
+            if not has_function_privilege(
+              'service_role',
+              'public.claim_daraja_query(uuid, integer)',
+              'EXECUTE'
+            ) then
+              raise exception 'service_role cannot execute claim_daraja_query';
+            end if;
+            if not exists (
+              select 1
+              from pg_proc
+              join pg_namespace on pg_namespace.oid = pg_proc.pronamespace
+              where pg_namespace.nspname = 'public'
+                and pg_proc.proname = 'claim_daraja_query'
+                and pg_proc.prosecdef
+                and exists (
+                  select 1
+                  from unnest(coalesce(pg_proc.proconfig, array[]::text[])) as cfg
+                  where cfg like 'search_path=%'
+                    and position('public' in cfg) = 0
+                )
+            ) then
+              raise exception 'claim_daraja_query is missing a locked search_path';
+            end if;
             if to_regprocedure('public.create_booking_request(uuid, text, text, date, integer, text, integer, integer, jsonb, jsonb)') is null then
               raise exception 'create_booking_request was not created';
             end if;
@@ -313,6 +360,8 @@ jobs:
             v_id uuid;
             v_available boolean;
             v_expired integer;
+            v_payment uuid;
+            v_claimed boolean;
           begin
             insert into public.venues (
               title, slug, space_type, area, capacity_max, base_price_kes,
@@ -453,6 +502,38 @@ jobs:
               select 1 from public.bookings where id = v_id and status = 'expired'
             ) then
               raise exception 'booking did not move to expired';
+            end if;
+
+            insert into public.payments (
+              booking_id, kind, amount_kes, status, provider,
+              idempotency_key, provider_reference
+            ) values (
+              v_id, 'deposit', 6000, 'pending', 'mpesa_daraja',
+              'ci-daraja-throttle-01', 'ws_CO_10122026120000'
+            )
+            returning id into v_payment;
+
+            v_claimed := public.claim_daraja_query(v_payment, 25);
+            if v_claimed is distinct from true then
+              raise exception 'first query claim should succeed';
+            end if;
+            v_claimed := public.claim_daraja_query(v_payment, 25);
+            if v_claimed is distinct from false then
+              raise exception 'second query claim should be throttled';
+            end if;
+            update public.payments
+            set daraja_queried_at = clock_timestamp() - interval '26 seconds'
+            where id = v_payment;
+            v_claimed := public.claim_daraja_query(v_payment, 25);
+            if v_claimed is distinct from true then
+              raise exception 'query claim should succeed after the interval';
+            end if;
+            update public.payments
+            set status = 'failed'
+            where id = v_payment;
+            v_claimed := public.claim_daraja_query(v_payment, 25);
+            if v_claimed is distinct from false then
+              raise exception 'settled payment must not be queried';
             end if;
           end $$;
           SQL

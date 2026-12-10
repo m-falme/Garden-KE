@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { privateCacheHeaders } from "./src/lib/cache-policy";
 import { securityHeaders } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
@@ -29,7 +30,7 @@ const nextConfig: NextConfig = {
     },
   },
   headers() {
-    return securityHeaders();
+    return [...securityHeaders(), ...privateCacheHeaders()];
   },
 };
 

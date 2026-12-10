@@ -5,16 +5,23 @@ import {
   QUOTE_HOLD_EXPIRED_MESSAGE,
   quoteHoldHasLapsed,
 } from "@/lib/booking-policy";
-import { DARAJA_QUERY_MIN_AGE_MS, mpesaPaymentsEnabled } from "@/lib/daraja/config";
+import {
+  DARAJA_QUERY_INTERVAL_SECONDS,
+  DARAJA_QUERY_MIN_AGE_MS,
+  mpesaPaymentsEnabled,
+} from "@/lib/daraja/config";
 import { createDarajaClient, type DarajaClient } from "@/lib/daraja/client";
 import { isCheckoutRequestId } from "@/lib/daraja/phone";
 import type { DarajaEvent } from "@/lib/daraja/payload";
 import { readLedgerFacts } from "@/lib/guest-pay";
 import { DATE_TAKEN_MESSAGE, isDateAvailable } from "@/services/availability.service";
 import {
-  isStaleDarajaPending,
+  pendingDarajaPrompts,
+  reconcileDailyPayments,
   reconcileDarajaPayments,
+  reconcileViewedBooking,
 } from "@/services/daraja-reconcile";
+import { expireLapsedQuoteHolds } from "@/services/quote-hold.service";
 import {
   applyDarajaOutcome,
   type ConfirmResult,
@@ -484,6 +491,7 @@ export async function reconcileDarajaDeposits(
 ): Promise<{ queried: number; applied: number }> {
   const now = options.now ?? new Date();
   await releaseStaleClaims(supabase, now, options.bookingId);
+  if (!mpesaPaymentsEnabled()) return { queried: 0, applied: 0 };
 
   let client: DarajaClient | null = null;
   const result = await reconcileDarajaPayments({
@@ -514,7 +522,7 @@ export async function reconcileDarajaDeposits(
       const cutoff = new Date(now.getTime() - DARAJA_QUERY_MIN_AGE_MS).toISOString();
       let query = supabase
         .from("payments")
-        .select("provider_reference, created_at")
+        .select("id, booking_id, provider_reference, created_at")
         .eq("provider", "mpesa_daraja")
         .eq("kind", "deposit")
         .eq("status", "pending")
@@ -524,12 +532,28 @@ export async function reconcileDarajaDeposits(
       if (options.bookingId) query = query.eq("booking_id", options.bookingId);
       const { data, error } = await query;
       if (error) throw new Error(`Failed to load payments: ${error.message}`);
-      return data.flatMap((row) => {
-        const reference = checkoutId(row.provider_reference);
-        if (!reference) return [];
-        if (!isStaleDarajaPending(rowUpdatedMs(row.created_at), now.getTime())) return [];
-        return [{ checkoutRequestId: reference }];
+      return pendingDarajaPrompts(
+        data.map((row) => ({
+          bookingId: row.booking_id,
+          paymentId: row.id,
+          checkoutRequestId: row.provider_reference,
+          createdAtMs: rowUpdatedMs(row.created_at),
+        })),
+        now.getTime(),
+        options.bookingId,
+      );
+    },
+    reserveQuery: async (paymentId) => {
+      const { data, error } = await supabase.rpc("claim_daraja_query", {
+        p_payment_id: paymentId,
+        p_min_interval_seconds: DARAJA_QUERY_INTERVAL_SECONDS,
       });
+      if (error || typeof data !== "boolean") {
+        throw new Error(
+          `Daraja query throttle unavailable${error ? `: ${error.message}` : ""}`,
+        );
+      }
+      return data;
     },
     query: async (checkoutRequestId) => {
       client ??= createDarajaClient();
@@ -561,15 +585,20 @@ export async function reconcileOpportunistically(
   supabase: Supabase,
   bookingId: string,
 ): Promise<void> {
-  if (!mpesaPaymentsEnabled()) return;
-  try {
-    await reconcileDarajaDeposits(supabase, { bookingId });
-  } catch (error) {
-    console.error(
-      "Daraja reconcile failed",
-      error instanceof Error ? error.message : "unknown",
-    );
-  }
+  await reconcileViewedBooking({
+    bookingId,
+    expireHolds: () => expireLapsedQuoteHolds(supabase),
+    reconcileBooking: (id) => reconcileDarajaDeposits(supabase, { bookingId: id }),
+  });
+}
+
+export async function reconcileDailySweep(
+  supabase: Supabase,
+): Promise<{ queried: number; applied: number }> {
+  return reconcileDailyPayments({
+    expireHolds: () => expireLapsedQuoteHolds(supabase),
+    reconcilePending: () => reconcileDarajaDeposits(supabase),
+  });
 }
 
 export async function recheckDarajaPayment(

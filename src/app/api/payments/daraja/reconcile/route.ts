@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { readCronSecret } from "@/lib/daraja/config";
 import { secretEquals } from "@/lib/daraja/payload";
-import { reconcileDarajaDeposits } from "@/services/daraja-db";
+import { reconcileDailySweep } from "@/services/daraja-db";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
     return Response.json({ ok: false }, { status: 401, headers: NO_STORE });
   }
   try {
-    const result = await reconcileDarajaDeposits(createAdminClient());
+    const result = await reconcileDailySweep(createAdminClient());
     return Response.json(
       { ok: true, queried: result.queried, applied: result.applied },
       { headers: NO_STORE },

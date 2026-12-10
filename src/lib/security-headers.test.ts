@@ -26,6 +26,25 @@ describe("security headers", () => {
     expect(headerValue(false, "X-Content-Type-Options")).toBe("nosniff");
     expect(headerValue(false, "Permissions-Policy")).toContain("camera=()");
     expect(headerValue(false, "X-Frame-Options")).toBe("DENY");
+    expect(headerValue(false, "Strict-Transport-Security")).toBe(
+      "max-age=63072000; includeSubDomains",
+    );
+  });
+
+  it("allows next/image and Supabase without opening the frame", () => {
+    const policy = headerValue(false, "Content-Security-Policy");
+
+    expect(policy).toContain("img-src 'self' blob: data: https://*.supabase.co");
+    expect(policy).toContain("connect-src 'self' https://*.supabase.co wss://*.supabase.co");
+    expect(policy).toContain("frame-ancestors 'none'");
+    expect(policy).toContain("frame-src 'none'");
+  });
+
+  it("omits HSTS in development", () => {
+    const headers = securityHeaders({ development: true })[0]?.headers ?? [];
+    expect(headers.some((entry) => entry.key === "Strict-Transport-Security")).toBe(
+      false,
+    );
   });
 
   it("allows eval only in development", () => {

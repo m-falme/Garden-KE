@@ -170,6 +170,7 @@ export type Database = {
           amount_kes: number
           booking_id: string
           created_at: string
+          daraja_queried_at: string | null
           id: string
           idempotency_key: string
           kind: Database["public"]["Enums"]["payment_kind"]
@@ -183,6 +184,7 @@ export type Database = {
           amount_kes: number
           booking_id: string
           created_at?: string
+          daraja_queried_at?: string | null
           id?: string
           idempotency_key: string
           kind: Database["public"]["Enums"]["payment_kind"]
@@ -196,6 +198,7 @@ export type Database = {
           amount_kes?: number
           booking_id?: string
           created_at?: string
+          daraja_queried_at?: string | null
           id?: string
           idempotency_key?: string
           kind?: Database["public"]["Enums"]["payment_kind"]
@@ -354,6 +357,13 @@ export type Database = {
           p_record_refund: boolean
           p_refund_amount_kes: number
           p_refund_idempotency_key: string
+        }
+        Returns: boolean
+      }
+      claim_daraja_query: {
+        Args: {
+          p_payment_id: string
+          p_min_interval_seconds: number
         }
         Returns: boolean
       }

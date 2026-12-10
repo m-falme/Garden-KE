@@ -1,11 +1,9 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { reconcileOpportunistically } from "@/services/daraja-db";
-import { expireLapsedQuoteHolds } from "@/services/quote-hold.service";
 
 export async function getBookingTracking(id: string) {
   const supabase = createAdminClient();
-  await expireLapsedQuoteHolds(supabase);
   await reconcileOpportunistically(supabase, id);
   const { data, error } = await supabase
     .from("bookings")

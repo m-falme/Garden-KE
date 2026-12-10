@@ -32,11 +32,11 @@ Node.js 20.9 or later. Continuous integration runs on Node.js 26.
 
    `https://<that-origin>/api/payments/daraja/callback/<DARAJA_CALLBACK_SECRET>`
 
-   The secret is a long random URL-safe token in the path because Safaricom does not sign callbacks. `CRON_SECRET` protects `GET /api/payments/daraja/reconcile`. No new SQL migration is required for M-Pesa: receipts and failure reasons are stored on the existing `payments.raw_response` column.
+   The secret is a long random URL-safe token in the path because Safaricom does not sign callbacks. `CRON_SECRET` protects `GET /api/payments/daraja/reconcile`. Receipts and failure reasons stay on `payments.raw_response`. `20261210230000_daraja_query_throttle.sql` adds `payments.daraja_queried_at` and `claim_daraja_query`, so the booking page cannot ask Daraja more than once every 25 seconds about the same payment.
 
-   The legal pages also read four business details: `LEGAL_ENTITY_NAME`, `LEGAL_CONTACT_EMAIL`, `LEGAL_PHYSICAL_ADDRESS`, and `LEGAL_DATA_PROTECTION_CONTACT`. Leave them blank locally and `/terms`, `/privacy`, and `/refunds` show a visible placeholder. Set them before a production launch. A production server refuses to render those pages while any of them is empty.
+   The legal pages also read four business details: `LEGAL_ENTITY_NAME`, `LEGAL_CONTACT_EMAIL`, `LEGAL_PHYSICAL_ADDRESS`, and `LEGAL_DATA_PROTECTION_CONTACT`. Leave them blank locally and `/terms`, `/privacy`, and `/refunds` show a visible placeholder. Set them before a production launch. A production server refuses to boot, and refuses to render those pages, while any of them is empty.
 
-3. Apply the SQL files in `supabase/migrations` to that database, in filename order. `20261210183000_booking_status_expired.sql` must finish before `20261210183100_booking_integrity_and_ledger.sql`, because Postgres cannot use a new enum value in the same transaction that adds it. After those, apply `20261210200000_listing_photos.sql`. It adds cover, gallery, and vendor image columns, then fills them only for seeded rows that are still simulated and still have no photo. With the Supabase CLI linked to the project, `supabase db push` does this. The files expect the standard Supabase roles (`anon`, `authenticated`, and `service_role`). Until the security migration is applied, creating a booking, looking one up, and signing in to admin ask the visitor to try again shortly, and date checks stay unknown. Until the ledger migration is applied, new requests, quotes, and deposits fail when they call the new database functions. Photo URLs can be paths under `/images` or public Supabase Storage URLs. Uploading into Storage is not built yet.
+3. Apply the SQL files in `supabase/migrations` to that database, in filename order. `20261210183000_booking_status_expired.sql` must finish before `20261210183100_booking_integrity_and_ledger.sql`, because Postgres cannot use a new enum value in the same transaction that adds it. After those, apply `20261210200000_listing_photos.sql`, then `20261210230000_daraja_query_throttle.sql`. The photo migration adds cover, gallery, and vendor image columns, then fills them only for seeded rows that are still simulated and still have no photo. The throttle migration adds `daraja_queried_at` and `claim_daraja_query`. With the Supabase CLI linked to the project, `supabase db push` does this. The files expect the standard Supabase roles (`anon`, `authenticated`, and `service_role`). Until the security migration is applied, creating a booking, looking one up, and signing in to admin ask the visitor to try again shortly, and date checks stay unknown. Until the ledger migration is applied, new requests, quotes, and deposits fail when they call the new database functions. Until the throttle migration is applied, a pending M-Pesa prompt is not re-checked from the booking page or the daily cron. Photo URLs can be paths under `/images` or public Supabase Storage URLs. Uploading into Storage is not built yet.
 
 4. Load the sample venues and vendors:
 
@@ -71,6 +71,45 @@ Node.js 20.9 or later. Continuous integration runs on Node.js 26.
 
 GitHub Actions typechecks, lints, and tests the app, audits production dependencies, and runs `next build`. The build uses placeholder public Supabase settings and does not need a live database. A separate job applies `supabase/migrations` to a throwaway Postgres.
 
+## Deploying to Vercel
+
+Hobby plan. The cron in `vercel.json` is `0 3 * * *` (03:00 UTC, once a day) on `GET /api/payments/daraja/reconcile`. A schedule that runs more often is rejected on Hobby. Vercel calls that route with `Authorization: Bearer <CRON_SECRET>`.
+
+Set every variable below on the Vercel project for Production. Do not put secret values in the repo. A production server exits on boot if a required one is missing or invalid. The log names the variable and does not print the value.
+
+| Variable | Required | Where it comes from |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | Yes | The public https origin of this deployment, with no path. Use the production domain (`https://bustani.example.com`). A missing value, a path, or a `.invalid` host fails boot. Canonical URLs, Open Graph, `/robots.txt`, and `/sitemap.xml` use it. |
+| `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase Dashboard → Project Settings → API → Project URL. `https` only, no path. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Yes | Same API page. The publishable key (`sb_publishable_...`) or the legacy `anon` key. Never the secret or `service_role` key. |
+| `SUPABASE_SECRET_KEY` | Yes | Same API page. The secret key (`sb_secret_...`) or the legacy `service_role` key. Server only. |
+| `ADMIN_EMAILS` | Yes | Comma-separated emails of Supabase Auth users who may open `/admin`. Create those users in Supabase Authentication. |
+| `NEXT_PUBLIC_SUPPORT_WHATSAPP` | No | Your support number, digits only, country code included, no plus. 10 to 15 digits. Adds a `wa.me` link on the profile page. It does not send messages. |
+| `ALLOW_SAMPLE_BOOKINGS` | No | Leave unset. `true` fails boot. It only exists so local demos can book the sample catalogue. |
+| `PAYMENT_PROVIDER` | Yes | `simulated` (no M-Pesa) or `mpesa_daraja`. You choose. Unset means `simulated`. |
+| `DARAJA_ENV` | With M-Pesa | `sandbox` or `production`, from the Daraja app you are calling. Sandbox does not move real money. |
+| `DARAJA_CONSUMER_KEY` | With M-Pesa | Daraja app → consumer key. Server only. |
+| `DARAJA_CONSUMER_SECRET` | With M-Pesa | Daraja app → consumer secret. Server only. |
+| `DARAJA_SHORTCODE` | With M-Pesa | Paybill or till on that Daraja app. Sandbox test shortcode `174379` is rejected when `DARAJA_ENV=production`. |
+| `DARAJA_PASSKEY` | With M-Pesa | Lipa Na M-Pesa Online passkey from the same Daraja app. Server only. |
+| `DARAJA_CALLBACK_BASE_URL` | With M-Pesa | Public https origin Safaricom can reach, no path. Usually the same origin as `NEXT_PUBLIC_SITE_URL`. |
+| `DARAJA_CALLBACK_SECRET` | With M-Pesa | You generate it. 16 to 128 letters, digits, underscores, or hyphens. |
+| `CRON_SECRET` | Yes | You generate it, same shape as `DARAJA_CALLBACK_SECRET`. Vercel sends it on the daily cron. |
+| `LEGAL_ENTITY_NAME` | Yes | Registered name shown on `/terms`, `/privacy`, and `/refunds`. |
+| `LEGAL_CONTACT_EMAIL` | Yes | Contact email on those pages. Must be an email address. |
+| `LEGAL_PHYSICAL_ADDRESS` | Yes | Physical address on those pages. Quote the value if it needs more than one line. |
+| `LEGAL_DATA_PROTECTION_CONTACT` | Yes | Who a guest writes to about their personal data. |
+
+Daraja callback URL, registered with Safaricom:
+
+`https://<DARAJA_CALLBACK_BASE_URL host>/api/payments/daraja/callback/<DARAJA_CALLBACK_SECRET>`
+
+Example shape: `https://bustani.example.com/api/payments/daraja/callback/your-url-safe-token`.
+
+`NEXT_PUBLIC_SITE_URL` and all four `LEGAL_*` values are required before the first production boot. Leave `LEGAL_*` blank only on a development machine, where the legal pages show a visible placeholder instead of failing.
+
+Opening a booking, and the poll on that page, re-check that booking's pending STK prompt. The daily cron is the sweep for prompts nobody is watching. Both expire lapsed quote holds and M-Pesa prompts that never started.
+
 ## Search
 
 The home page is the directory. `/sitemap.xml` lists that page, `/terms`, `/privacy`, `/refunds`, and active venues and vendors that are not sample listings. Admin, bookings, request receipts, and the offline page are left out. If the database cannot be reached, or the build is using the placeholder Supabase host, the sitemap keeps those static pages and omits listings. A venue share image is generated at `/venues/<slug>/og` with the name, area, and price from. When a venue has no cover photo, that generated image is the one used for Open Graph. The default share image is `/opengraph-image`.
@@ -83,7 +122,7 @@ The seeded venues and vendors are sample listings (`is_simulated`). They stay in
 
 With `PAYMENT_PROVIDER=simulated` (the default), deposits do not call M-Pesa. Sending a quote holds the venue date for 24 hours. Recording a deposit in the control room writes a ledger row and a simulated reference prefixed with `SIM-`, then moves the booking to deposit paid. The control room and the guest's booking page label that as a test payment. The guest does not get a pay button.
 
-With `PAYMENT_PROVIDER=mpesa_daraja`, a guest with the booking-access cookie can pay the 30% deposit from the booking page. The app sends a Lipa Na M-Pesa prompt, stores the CheckoutRequestID, and waits for Safaricom's callback. A cron and a re-check on that page ask Daraja about prompts that are still pending after about two minutes. The deposit is marked paid only when the result succeeds, the amount matches, the hold is still live, and the date is still free. Otherwise the ledger records a refund owed and the booking is not confirmed. The other 70% is due on the day and is not collected in the app.
+With `PAYMENT_PROVIDER=mpesa_daraja`, a guest with the booking-access cookie can pay the 30% deposit from the booking page. The app sends a Lipa Na M-Pesa prompt, stores the CheckoutRequestID, and waits for Safaricom's callback. Prompts still pending after about two minutes are checked from that booking page (and from its poll, at most once every 25 seconds per payment) and from the daily cron. The deposit is marked paid only when the result succeeds, the amount matches, the hold is still live, and the date is still free. Otherwise the ledger records a refund owed and the booking is not confirmed. The other 70% is due on the day and is not collected in the app.
 
 To try the sandbox after the app is deployed on public https: set `DARAJA_ENV=sandbox`, the sandbox consumer key and secret, shortcode `174379`, the published sandbox passkey, the callback base URL, the callback secret, and `CRON_SECRET`. Set `PAYMENT_PROVIDER=mpesa_daraja`. Safaricom must be able to reach the callback URL above. Use Safaricom's sandbox test number `254708374149` (test-only). `npm run daraja:smoke` sends one prompt from this machine and does not run in CI.
 
