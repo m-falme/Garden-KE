@@ -8,8 +8,10 @@ import { requireAdmin } from "@/lib/auth/admin";
 import {
   FULFILLMENT_LABELS,
   categoryLabel,
+  dispatchChannelLabel,
   formatDateTime,
   formatEventDate,
+  paymentReferenceLabel,
 } from "@/lib/format";
 import { formatKes } from "@/lib/pricing";
 import { getBookingDetail, parsePayload } from "@/lib/queries/admin-bookings";
@@ -163,12 +165,15 @@ export default async function AdminBookingPage({ params }: BookingPageProps) {
           />
           <Row
             label="Payment reference"
-            value={booking.payment_reference ?? "None"}
+            value={paymentReferenceLabel(booking.payment_reference)}
           />
         </dl>
       </Section>
 
       <Section title="Message log">
+        <p className="text-sm text-muted-foreground">
+          These are copies kept for the team. Bustani does not send WhatsApp or SMS.
+        </p>
         {booking.dispatch_logs.length === 0 ? (
           <p className="text-sm text-muted-foreground">No messages yet.</p>
         ) : (
@@ -180,6 +185,8 @@ export default async function AdminBookingPage({ params }: BookingPageProps) {
                   <p className="flex flex-wrap justify-between gap-2 text-muted-foreground">
                     <span>
                       To {RECIPIENT_LABELS[log.recipient_type]} · {payload.to}
+                      {" · "}
+                      {dispatchChannelLabel(log.channel)}
                     </span>
                     <span>{formatDateTime(log.created_at)}</span>
                   </p>

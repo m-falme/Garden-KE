@@ -1,6 +1,7 @@
 import { Leaf } from "lucide-react";
 import { ExploreView } from "@/components/explore-view";
 import { hasLivePublicSupabase } from "@/lib/env";
+import { allowSampleBookings } from "@/lib/sample-bookings";
 import { getActiveVenues } from "@/lib/queries/venues";
 
 export default async function ExplorePage() {
@@ -19,7 +20,10 @@ export default async function ExplorePage() {
       <h1 className="mt-4 font-heading text-[27px] leading-tight font-bold tracking-tight">
         Gardens and lawns for your next gathering
       </h1>
-      <ExploreView venues={venues} />
+      <ExploreView
+        venues={venues}
+        sampleBookingsClosed={!allowSampleBookings()}
+      />
     </main>
   );
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SampleListingBadge } from "@/components/sample-listing-badge";
 import { SaveButton } from "@/components/save-button";
 import type { PublicVenue } from "@/lib/queries/venues";
 import {
@@ -20,6 +21,9 @@ export function VenueCard({ venue }: { venue: PublicVenue }) {
           <span className="absolute left-3 top-3 rounded-full bg-background px-3 py-1 text-xs font-semibold text-primary">
             {SPACE_LABELS[venue.space_type]}
           </span>
+          {venue.is_simulated && (
+            <SampleListingBadge className="absolute bottom-3 left-3" />
+          )}
         </div>
         <div className="flex flex-col gap-2.5 p-4">
           <div className="flex items-baseline justify-between gap-3">

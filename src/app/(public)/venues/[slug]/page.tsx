@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MapPin } from "lucide-react";
 import { EventBuilder } from "@/components/event-builder";
+import { SampleListingBadge } from "@/components/sample-listing-badge";
 import { hasLivePublicSupabase } from "@/lib/env";
+import { allowSampleBookings } from "@/lib/sample-bookings";
 import { getVendorsForArea } from "@/lib/queries/vendors";
 import { getActiveVenueSlugs, getVenueBySlug } from "@/lib/queries/venues";
 import {
@@ -49,6 +51,7 @@ async function VenueDetails({ params }: { params: VenuePageProps["params"] }) {
   }
 
   const vendors = await getVendorsForArea(venue.area);
+  const sampleBookingsAllowed = allowSampleBookings();
 
   return (
     <main>
@@ -66,6 +69,9 @@ async function VenueDetails({ params }: { params: VenuePageProps["params"] }) {
 
       <div className="relative -mt-6 flex flex-col gap-6 rounded-t-3xl bg-background px-5 pt-6">
         <header className="flex flex-col gap-2">
+          {venue.is_simulated && (
+            <SampleListingBadge className="bg-secondary text-secondary-foreground" />
+          )}
           <h1 className="font-heading text-[28px] leading-tight font-bold tracking-tight">
             {venue.title}
           </h1>
@@ -97,7 +103,35 @@ async function VenueDetails({ params }: { params: VenuePageProps["params"] }) {
           </dl>
         </section>
 
-        <EventBuilder venue={venue} vendors={vendors} />
+        {venue.is_simulated && !sampleBookingsAllowed ? (
+          <section
+            aria-labelledby="sample-heading"
+            className="mb-10 flex flex-col gap-2 rounded-2xl border bg-card p-4"
+          >
+            <h2 id="sample-heading" className="font-heading text-xl font-bold">
+              Booking is closed
+            </h2>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              This is a sample listing, so you can see how a space looks. It is
+              not a real garden, and we cannot take a booking or an inquiry for
+              it.
+            </p>
+          </section>
+        ) : (
+          <>
+            {venue.is_simulated && (
+              <p className="rounded-2xl bg-secondary p-4 text-sm text-secondary-foreground">
+                This is a sample listing. Booking is open only because this
+                environment is in demo mode.
+              </p>
+            )}
+            <EventBuilder
+              venue={venue}
+              vendors={vendors}
+              sampleBookingsAllowed={sampleBookingsAllowed}
+            />
+          </>
+        )}
       </div>
     </main>
   );

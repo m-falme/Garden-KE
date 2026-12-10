@@ -24,7 +24,7 @@ Node.js 20.9 or later. Continuous integration runs on Node.js 26.
    cp .env.example .env.local
    ```
 
-   `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` come from the project's API settings. `SUPABASE_SECRET_KEY` stays on the server. It also signs the cookie that opens a booking status page and the keys stored by the rate limiter. `ADMIN_EMAILS` is a comma-separated list of accounts allowed into the control room. Leave it empty and `/admin` fails with a clear error instead of a login that can never succeed.
+   `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` come from the project's API settings. `SUPABASE_SECRET_KEY` stays on the server. It also signs the cookie that opens a booking status page and the keys stored by the rate limiter. `ADMIN_EMAILS` is a comma-separated list of accounts allowed into the control room. Leave it empty and `/admin` fails with a clear error instead of a login that can never succeed. Leave `ALLOW_SAMPLE_BOOKINGS` unset. Set it to `true` only when you want to book the sample catalogue on this machine.
 
 3. Apply the SQL files in `supabase/migrations` to that database, in filename order, including `20261210150138_security_hardening.sql`. With the Supabase CLI linked to the project, `supabase db push` does this. The files expect the standard Supabase roles (`anon`, `authenticated`, and `service_role`). Until that migration is applied, creating a booking, looking one up, and signing in to admin ask the visitor to try again shortly, and date checks stay unknown.
 
@@ -60,6 +60,10 @@ Node.js 20.9 or later. Continuous integration runs on Node.js 26.
 
 GitHub Actions typechecks, lints, and tests the app, audits production dependencies, and runs `next build`. The build uses placeholder public Supabase settings and does not need a live database. A separate job applies `supabase/migrations` to a throwaway Postgres.
 
+## Sample listings
+
+The seeded venues and vendors are sample listings (`is_simulated`). They stay in the directory so it is not empty, and cards and space pages mark them "Sample listing". A sample space does not show the booking form. Creating a booking or inquiry for a sample venue or vendor is refused on the server unless `ALLOW_SAMPLE_BOOKINGS=true`. That flag is for local demos only. Leave it unset in production. `npm run check:db` turns it on for its own process, because those scripts book the sample seed.
+
 ## What is still simulated
 
-Deposits do not call M-Pesa. The payment provider records a simulated reference prefixed with `SIM-`, and the booking flow treats that as paid. Messages to the guest, the venue, and vendors are not sent on WhatsApp or SMS. They are stored in `dispatch_logs` with the channel `simulated_whatsapp`. `NEXT_PUBLIC_SUPPORT_WHATSAPP` only adds a `wa.me` link on the profile page when it is set.
+Deposits do not call M-Pesa. The payment provider records a simulated reference prefixed with `SIM-`. The control room and the guest's booking page label that as a test payment. Messages to the guest, the venue, and vendors are not sent on WhatsApp or SMS. They are stored in `dispatch_logs` with the channel `simulated_whatsapp`. `NEXT_PUBLIC_SUPPORT_WHATSAPP` only adds a `wa.me` link on the profile page when it is set. It does not send a message.

@@ -8,6 +8,10 @@ import {
 } from "@/lib/pricing";
 
 import {
+  allowSampleBookings,
+  SAMPLE_BOOKING_ERROR,
+} from "@/lib/sample-bookings";
+import {
   CLIENT_DATE_TAKEN_MESSAGE,
   isDateAvailable,
 } from "@/services/availability.service";
@@ -56,7 +60,7 @@ function buildMessages(
     {
       recipientType: "client",
       to: request.clientPhone,
-      body: `Hi ${request.clientName}, we received your request ${referenceCode} for ${venue.title} on ${request.eventDate}. We will confirm availability and send your quote shortly.`,
+      body: `Hi ${request.clientName}, we received your request ${referenceCode} for ${venue.title} on ${request.eventDate}. We'll contact you to confirm the date and share your quote.`,
     },
   ];
 
@@ -98,6 +102,10 @@ export async function createBooking(
   const venue = venueResult.data;
   if (!venue) {
     return { ok: false, error: "That venue is no longer available." };
+  }
+
+  if (venue.is_simulated && !allowSampleBookings()) {
+    return { ok: false, error: SAMPLE_BOOKING_ERROR };
   }
 
   if (request.eventDate <= todayInNairobi()) {
@@ -150,6 +158,9 @@ export async function createBooking(
         const vendor = vendors.find((v) => v.id === choice.vendorId);
         if (!vendor) {
           return { ok: false, error: "That vendor is no longer available." };
+        }
+        if (vendor.is_simulated && !allowSampleBookings()) {
+          return { ok: false, error: SAMPLE_BOOKING_ERROR };
         }
         drafts.push({
           category,

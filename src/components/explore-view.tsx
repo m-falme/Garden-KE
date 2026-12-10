@@ -15,7 +15,13 @@ const FILTERS: readonly { value: Filter; label: string }[] = [
   { value: "courtyard", label: "Courtyard" },
 ];
 
-export function ExploreView({ venues }: { venues: PublicVenue[] }) {
+export function ExploreView({
+  venues,
+  sampleBookingsClosed = false,
+}: {
+  venues: PublicVenue[];
+  sampleBookingsClosed?: boolean;
+}) {
   const [filter, setFilter] = useState<Filter>("all");
 
   const visible =
@@ -46,6 +52,14 @@ export function ExploreView({ venues }: { venues: PublicVenue[] }) {
       <p className="mt-4 text-sm text-muted-foreground">
         {visible.length} {visible.length === 1 ? "space" : "spaces"} near Nairobi
       </p>
+      {sampleBookingsClosed &&
+        venues.length > 0 &&
+        venues.every((venue) => venue.is_simulated) && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            These are sample listings, so you can look around. Bookings are
+            closed until real hosts join.
+          </p>
+        )}
 
       <div className="mt-3 flex flex-col gap-5">
         {visible.map((venue) => (

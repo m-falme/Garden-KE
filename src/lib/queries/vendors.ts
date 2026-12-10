@@ -2,7 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 
 const VENDOR_COLUMNS =
-  "id, name, description, category, area_coverage, client_price_kes, portfolio_images" as const;
+  "id, name, description, category, area_coverage, client_price_kes, portfolio_images, is_simulated" as const;
 
 export async function getVendorsForArea(area: string) {
   "use cache";

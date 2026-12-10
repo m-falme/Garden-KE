@@ -13,7 +13,7 @@ export const BOOKING_STATUSES: readonly BookingStatus[] = [
 export const STATUS_LABELS: Record<BookingStatus, string> = {
     inquiry: "Inquiry",
     quoting: "Quoting",
-    deposit_paid: "Deposit paid",
+    deposit_paid: "Deposit paid (test)",
     confirmed: "Confirmed",
     cancelled: "Cancelled",
 };

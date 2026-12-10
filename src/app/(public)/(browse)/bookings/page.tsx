@@ -18,7 +18,7 @@ export default function BookingPage({ searchParams }: BookingPageProps) {
                 My bookings
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-                Enter the reference we gave you you and the phone number you booked with.
+                Enter the reference we gave you and the phone number you booked with.
             </p>
             <Suspense fallback={null}>
                 <AccessNotice searchParams={searchParams} />

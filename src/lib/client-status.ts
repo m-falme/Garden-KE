@@ -10,15 +10,16 @@ export const CLIENT_STATUS_COPY: Record<
   },
   quoting: {
     title: "Your quote is ready",
-    message: "Pay the deposit with M-Pesa to lock in your date.",
+    message: "We'll contact you about the deposit to hold your date.",
   },
   deposit_paid: {
-    title: "Deposit received",
-    message: "Thank you. We are confirming everything with the venue and crew.",
+    title: "Test deposit recorded",
+    message:
+      "This is a simulated payment. No M-Pesa charge was made. We'll contact you to confirm the booking.",
   },
   confirmed: {
     title: "Booking confirmed",
-    message: "You are all set. We will remind you as the day gets closer.",
+    message: "Your date is confirmed. We'll contact you if anything changes.",
   },
   cancelled: {
     title: "Booking cancelled",
@@ -29,7 +30,7 @@ export const CLIENT_STATUS_COPY: Record<
 export const PROGRESS_STEPS = [
   { status: "inquiry", label: "Request received" },
   { status: "quoting", label: "Quote sent" },
-  { status: "deposit_paid", label: "Deposit received" },
+  { status: "deposit_paid", label: "Test deposit" },
   { status: "confirmed", label: "Booking confirmed" },
 ] as const satisfies readonly { status: BookingStatus; label: string }[];
 

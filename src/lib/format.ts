@@ -22,6 +22,22 @@ export function formatDateTime(isoTimestamp: string): string {
   });
 }
 
+export function paymentReferenceLabel(reference: string | null): string {
+  if (reference === null || reference.trim() === "") return "None";
+  if (reference.startsWith("SIM-")) {
+    return `${reference} (simulated test payment)`;
+  }
+  return reference;
+}
+
+export function dispatchChannelLabel(
+  channel: "simulated_whatsapp" | "simulated_sms",
+): string {
+  return channel === "simulated_whatsapp"
+    ? "Simulated WhatsApp, not sent"
+    : "Simulated SMS, not sent";
+}
+
 export function categoryLabel(category: VendorCategory): string {
   return category === "tents" ? "Tents" : ADDON_LABELS[category];
 }

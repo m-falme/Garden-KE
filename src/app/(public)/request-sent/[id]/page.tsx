@@ -60,8 +60,8 @@ async function Summary({ params }: RequestSentPageProps) {
           Request sent
         </h1>
         <p className="max-w-xs text-[15px] text-muted-foreground">
-          We are checking your date with {booking.venues.title} and will message
-          you on WhatsApp.
+          We&apos;ve received your request for {booking.venues.title}. We&apos;ll
+          contact you to confirm the date and share your quote.
         </p>
         <p className="flex h-10 items-center gap-2 rounded-full bg-secondary px-4 text-sm text-secondary-foreground">
           Reference
@@ -104,9 +104,9 @@ async function Summary({ params }: RequestSentPageProps) {
           What happens next
         </h2>
         <ol className="flex flex-col gap-3 text-sm">
-          <li>1. We confirm the date with the venue and your crew.</li>
-          <li>2. You get a final quote on WhatsApp.</li>
-          <li>3. Pay a deposit with M-Pesa to lock in your date.</li>
+          <li>1. We check the date with the venue and your crew.</li>
+          <li>2. We&apos;ll contact you with the final quote.</li>
+          <li>3. We&apos;ll contact you about a deposit to hold the date.</li>
         </ol>
       </section>
 

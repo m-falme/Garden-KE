@@ -27,6 +27,7 @@ import type { PublicVenue } from "@/lib/queries/venues";
 type EventBuilderProps = {
   venue: PublicVenue;
   vendors: PublicVendor[];
+  sampleBookingsAllowed?: boolean;
 };
 
 type FormErrors = {
@@ -71,7 +72,11 @@ function Field({
   );
 }
 
-export function EventBuilder({ venue, vendors }: EventBuilderProps) {
+export function EventBuilder({
+  venue,
+  vendors,
+  sampleBookingsAllowed = false,
+}: EventBuilderProps) {
   const router = useRouter();
   const [selection, setSelection] = useState<Selection>({});
   const [errors, setErrors] = useState<FormErrors>(NO_ERRORS);
@@ -164,21 +169,32 @@ export function EventBuilder({ venue, vendors }: EventBuilderProps) {
 
               {options.map((option) => {
                 const isSelected = isSameChoice(selection[category], option.choice);
+                const sampleLocked = option.isSample && !sampleBookingsAllowed;
 
                 return (
                   <button
                     key={option.label}
                     type="button"
                     aria-pressed={isSelected}
+                    disabled={sampleLocked}
                     onClick={() => toggle(category, option.choice)}
-                    className={`flex min-h-14 items-start justify-between gap-3 rounded-xl border p-3 text-left ${
+                    className={`flex min-h-14 items-start justify-between gap-3 rounded-xl border p-3 text-left disabled:opacity-60 ${
                       isSelected ? "border-primary bg-secondary" : "bg-background"
                     }`}
                   >
                     <span className="flex flex-col gap-0.5">
-                      <span className="text-sm font-semibold">{option.label}</span>
+                      <span className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                        {option.label}
+                        {option.isSample && (
+                          <span className="rounded-full bg-background px-2 py-0.5 text-xs font-semibold text-foreground">
+                            Sample listing
+                          </span>
+                        )}
+                      </span>
                       <span className="text-[13px] text-muted-foreground">
-                        {option.note}
+                        {sampleLocked
+                          ? "Sample listing. Booking is closed."
+                          : option.note}
                       </span>
                     </span>
                     <span className="shrink-0 text-sm font-semibold text-primary">
@@ -198,7 +214,7 @@ export function EventBuilder({ venue, vendors }: EventBuilderProps) {
             Your details
           </h2>
           <p className="text-sm text-muted-foreground">
-            We use these to confirm your date and send your quote.
+            We&apos;ll use these to contact you about the date and your quote.
           </p>
         </div>
 
