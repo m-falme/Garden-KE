@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDarajaClient } from "@/lib/daraja/client";
 import {
+  darajaCallbackSkipped,
   darajaCallbackUrl,
+  LOCAL_DEV_STK_CALLBACK_URL,
+  paymentPromptMode,
+  readDarajaCallbackUrl,
   readPaymentProviderName,
 } from "@/lib/daraja/config";
 import { parseDarajaCallback, secretEquals } from "@/lib/daraja/payload";
@@ -74,6 +78,64 @@ describe("Daraja password and phone", () => {
     expect(() => darajaCallbackUrl("http://pay.example.com", "sandbox-secret-value")).toThrow(
       /https/,
     );
+  });
+
+  it("skips the callback only outside production", () => {
+    const credentials = {
+      PAYMENT_PROVIDER: "mpesa_daraja",
+      DARAJA_ENV: "sandbox",
+      DARAJA_CONSUMER_KEY: "consumer-key",
+      DARAJA_CONSUMER_SECRET: SECRET,
+      DARAJA_SHORTCODE: "174379",
+      DARAJA_PASSKEY: PASSKEY,
+    };
+    expect(darajaCallbackSkipped({ ...credentials, NODE_ENV: "production" })).toBe(false);
+    expect(() =>
+      readDarajaCallbackUrl({ ...credentials, NODE_ENV: "production" }),
+    ).toThrow(/DARAJA_CALLBACK_BASE_URL/);
+    expect(() =>
+      readDarajaCallbackUrl({
+        ...credentials,
+        NODE_ENV: "production",
+        DARAJA_CALLBACK_BASE_URL: "http://localhost:3000",
+        DARAJA_CALLBACK_SECRET: "sandbox-secret-value",
+      }),
+    ).toThrow(/https/);
+    expect(
+      readDarajaCallbackUrl({ ...credentials, NODE_ENV: "development" }),
+    ).toBe(LOCAL_DEV_STK_CALLBACK_URL);
+    expect(
+      readDarajaCallbackUrl({
+        ...credentials,
+        NODE_ENV: "development",
+        DARAJA_CALLBACK_BASE_URL: "http://localhost:3000",
+      }),
+    ).toBe(LOCAL_DEV_STK_CALLBACK_URL);
+    expect(
+      readDarajaCallbackUrl({
+        ...credentials,
+        NODE_ENV: "test",
+        DARAJA_CALLBACK_BASE_URL: "http://127.0.0.1:3000/",
+      }),
+    ).toBe(LOCAL_DEV_STK_CALLBACK_URL);
+    expect(() =>
+      readDarajaCallbackUrl({
+        ...credentials,
+        NODE_ENV: "development",
+        DARAJA_CALLBACK_BASE_URL: "http://example.com",
+        DARAJA_CALLBACK_SECRET: "sandbox-secret-value",
+      }),
+    ).toThrow(/https/);
+    expect(readDarajaCallbackUrl(SANDBOX_ENV)).toBe(
+      "https://pay.example.com/api/payments/daraja/callback/sandbox-secret-value",
+    );
+    expect(paymentPromptMode({ PAYMENT_PROVIDER: "simulated" })).toBe("simulated");
+    expect(paymentPromptMode({ PAYMENT_PROVIDER: "mpesa_daraja", DARAJA_ENV: "sandbox" })).toBe(
+      "sandbox",
+    );
+    expect(
+      paymentPromptMode({ PAYMENT_PROVIDER: "mpesa_daraja", DARAJA_ENV: "production" }),
+    ).toBe("live");
   });
 });
 

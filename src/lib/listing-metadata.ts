@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, OG_LOCALE, SITE_NAME } from "@/lib/brand";
 import { isAllowedImageUrl } from "@/lib/listing-images";
+import { formatPlace, placeRegion } from "@/lib/place";
 import { formatKes } from "@/lib/pricing";
 import { DEFAULT_OG_IMAGE, NOINDEX } from "@/lib/site";
 
@@ -105,7 +106,7 @@ function socialImage(
 
 export function venuePageMetadata(venue: VenueListingMeta): Metadata {
   const path = `/venues/${venue.slug}`;
-  const area = `${venue.area}, Nairobi`;
+  const area = formatPlace(venue.area);
   const description = listingDescription({
     area,
     description: venue.description,
@@ -113,7 +114,7 @@ export function venuePageMetadata(venue: VenueListingMeta): Metadata {
     sample: venue.isSimulated,
     priceSuffix: " / day",
   });
-  const alt = `${venue.title} in ${venue.area}, Nairobi`;
+  const alt = `${venue.title} in ${formatPlace(venue.area)}`;
   const image = socialImage(venue, `${path}/og`, alt);
 
   return {
@@ -185,7 +186,7 @@ export function venueJsonLd(
     address: {
       "@type": "PostalAddress",
       addressLocality: venue.area,
-      addressRegion: "Nairobi",
+      addressRegion: placeRegion(venue.area),
       addressCountry: "KE",
     },
     priceRange: `From ${formatKes(venue.basePriceKes)}`,

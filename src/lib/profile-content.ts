@@ -1,3 +1,9 @@
+import {
+    depositFaqAnswer,
+    howItWorksDeposit,
+    type PaymentPromptMode,
+} from "@/lib/payment-copy";
+
 export type Faq = {
     question: string;
     answer: string; 
@@ -8,7 +14,22 @@ export type HowItWorksStep = {
     description: string;
 };
 
-export const HOW_IT_WORKS: readonly HowItWorksStep[] = [
+export function howItWorks(mode: PaymentPromptMode): readonly HowItWorksStep[] {
+    return [
+        HOW_IT_WORKS[0]!,
+        { title: "Pay the 30% deposit", description: howItWorksDeposit(mode) },
+        HOW_IT_WORKS[2]!,
+    ];
+}
+
+export function faqs(mode: PaymentPromptMode): readonly Faq[] {
+    return [
+        { question: FAQS[0]!.question, answer: depositFaqAnswer(mode) },
+        ...FAQS.slice(1),
+    ];
+}
+
+const HOW_IT_WORKS: readonly HowItWorksStep[] = [
     {
         title: "Hold the date",
         description:
@@ -26,7 +47,7 @@ export const HOW_IT_WORKS: readonly HowItWorksStep[] = [
     },
 ];
 
-export const FAQS: readonly Faq[] = [
+const FAQS: readonly Faq[] = [
     {
         question: "How much is the deposit?",
         answer: "The deposit is 30% of the total, rounded up to the nearest KES 100. It holds the date for 24 hours. You pay it in the app with an M-Pesa prompt. Until live M-Pesa is switched on, that prompt is a simulated test payment and does not charge your phone. The other 70% is due on the day and is not collected in the app.",

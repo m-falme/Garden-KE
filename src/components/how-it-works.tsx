@@ -1,4 +1,5 @@
-import { HOW_IT_WORKS } from "@/lib/profile-content";
+import { paymentPromptMode } from "@/lib/daraja/config";
+import { howItWorks } from "@/lib/profile-content";
 
 export function HowItWorks() {
   return (
@@ -11,7 +12,7 @@ export function HowItWorks() {
         How a booking works
       </h2>
       <ol className="mt-4 grid gap-3 md:grid-cols-3">
-        {HOW_IT_WORKS.map((step, index) => (
+        {howItWorks(paymentPromptMode()).map((step, index) => (
           <li key={step.title} className="flex flex-col gap-2 rounded-3xl border bg-card p-4">
             <span className="flex size-8 items-center justify-center rounded-full bg-primary font-heading text-sm font-bold text-primary-foreground">
               {index + 1}

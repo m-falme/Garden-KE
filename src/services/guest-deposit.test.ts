@@ -160,6 +160,33 @@ describe("guest pay panel", () => {
       }).message,
     ).not.toMatch(/simulated|no M-Pesa charge/i);
     expect(
+      guestStatusCopy("quoting", {
+        mpesaEnabled: true,
+        mpesaDeposit: false,
+        refundRequired: false,
+        refundReason: null,
+        promptMode: "sandbox",
+      }).message,
+    ).toMatch(/Safaricom sends a test prompt/);
+    expect(
+      guestStatusCopy("quoting", {
+        mpesaEnabled: true,
+        mpesaDeposit: false,
+        refundRequired: false,
+        refundReason: null,
+        promptMode: "sandbox",
+      }).message,
+    ).toMatch(/No real money moves/);
+    expect(
+      guestStatusCopy("deposit_paid", {
+        mpesaEnabled: true,
+        mpesaDeposit: true,
+        refundRequired: false,
+        refundReason: null,
+        promptMode: "sandbox",
+      }).message,
+    ).not.toMatch(/simulated/i);
+    expect(
       guestPayPanel({
         ...base,
         mpesaEnabled: true,

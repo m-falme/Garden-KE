@@ -8,6 +8,7 @@ import {
 } from "@/app/actions/admin-bookings";
 import { DepositConsentLine } from "@/components/legal-consent";
 import { cancellationConfirmCopy } from "@/lib/cancellation-copy";
+import { adminQuoteNote, type PaymentPromptMode } from "@/lib/payment-copy";
 import {
   STATUS_LABELS,
   getNextStatuses,
@@ -21,6 +22,7 @@ type BookingActionsProps = {
   totalInternalCostKes: number;
   refundPaymentId: string | null;
   collectsMpesa: boolean;
+  promptMode: PaymentPromptMode;
   eventDate: string;
   succeededDepositKes: number | null;
 };
@@ -49,6 +51,7 @@ export function BookingActions({
   totalInternalCostKes,
   refundPaymentId,
   collectsMpesa,
+  promptMode,
   eventDate,
   succeededDepositKes,
 }: BookingActionsProps) {
@@ -177,11 +180,7 @@ export function BookingActions({
 
       {status === "quoting" && (
         <div className="flex flex-col gap-2">
-          <p className="text-sm text-muted-foreground">
-            {collectsMpesa
-              ? "The guest pays the deposit from their booking page. M-Pesa sends a prompt to their phone. The quote holds the date for 24 hours."
-              : "Recording the deposit is a simulated test payment. M-Pesa is not called. The quote holds the date for 24 hours."}
-          </p>
+          <p className="text-sm text-muted-foreground">{adminQuoteNote(promptMode)}</p>
           <DepositConsentLine />
         </div>
       )}

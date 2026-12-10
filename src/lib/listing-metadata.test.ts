@@ -97,6 +97,16 @@ describe("venue structured data", () => {
       addressCountry: "KE",
     });
     expect(data.image).toBeUndefined();
+    expect(venueJsonLd({ ...VENUE, area: "Naivasha" }, "https://bustani.example.com").address).toMatchObject({
+      addressLocality: "Naivasha",
+      addressRegion: "Nakuru",
+    });
+    expect(String(venuePageMetadata({ ...VENUE, area: "Naivasha" }).description)).toContain(
+      "Naivasha",
+    );
+    expect(String(venuePageMetadata({ ...VENUE, area: "Naivasha" }).description)).not.toContain(
+      "Naivasha, Nairobi",
+    );
     expect(JSON.stringify(data)).not.toMatch(/aggregateRating|review/i);
 
     const withPhoto = venueJsonLd(

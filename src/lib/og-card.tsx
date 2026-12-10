@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import { BRAND_CREAM, BRAND_GREEN, OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH } from "@/lib/brand";
+import { formatPlace } from "@/lib/place";
 
 export const OG_SIZE = { width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT };
 export const OG_CONTENT_TYPE = "image/png";
@@ -119,7 +120,7 @@ export function venueOgCard(venue: {
         }}
       >
         <div style={{ fontSize: 60, lineHeight: 1.05, width: 1040 }}>{venue.title}</div>
-        <div style={{ fontSize: 34, display: "flex" }}>{`${venue.area}, Nairobi`}</div>
+        <div style={{ fontSize: 34, display: "flex" }}>{formatPlace(venue.area)}</div>
       </div>
       <div style={{ display: "flex", marginTop: "auto", padding: "0 64px 56px", fontSize: 36 }}>
         {priceLine}

@@ -2,6 +2,11 @@ import { quoteHoldHasLapsed } from "@/lib/booking-policy";
 import { CLIENT_STATUS_COPY } from "@/lib/client-status";
 import { balanceDueOnTheDayKes } from "@/lib/deposit";
 import type { BookingStatus } from "@/lib/booking-status";
+import {
+  paidDepositMessage,
+  quotingStatusMessage,
+  type PaymentPromptMode,
+} from "@/lib/payment-copy";
 import type { Json } from "@/types/database";
 
 export type LedgerFacts = {
@@ -212,8 +217,10 @@ export function guestStatusCopy(
     mpesaDeposit: boolean;
     refundRequired: boolean;
     refundReason: string | null;
+    promptMode?: PaymentPromptMode;
   },
 ): { title: string; message: string } {
+  const mode: PaymentPromptMode = payment.promptMode ?? (payment.mpesaEnabled ? "live" : "simulated");
   if (payment.refundRequired) {
     return {
       title: "Payment received, date not confirmed",
@@ -225,15 +232,13 @@ export function guestStatusCopy(
   if (status === "deposit_paid" && payment.mpesaDeposit) {
     return {
       title: "Deposit received",
-      message:
-        "Your M-Pesa deposit is recorded. The rest is due on the day and is not collected in the app. We'll contact you to confirm the booking.",
+      message: paidDepositMessage(mode),
     };
   }
   if (status === "quoting" && payment.mpesaEnabled) {
     return {
       title: CLIENT_STATUS_COPY.quoting.title,
-      message:
-        "Your date is held for 24 hours. Pay the deposit below with M-Pesa to keep it. The rest is due on the day and is not collected in the app.",
+      message: quotingStatusMessage(mode),
     };
   }
   return CLIENT_STATUS_COPY[status];

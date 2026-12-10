@@ -13,7 +13,7 @@ import { recordedCancellationCopy } from "@/lib/cancellation-copy";
 import { effectiveBookingStatus } from "@/lib/booking-policy";
 import type { BookingStatus } from "@/lib/booking-status";
 import { PROGRESS_STEPS } from "@/lib/client-status";
-import { mpesaPaymentsEnabled } from "@/lib/daraja/config";
+import { mpesaPaymentsEnabled, paymentPromptMode } from "@/lib/daraja/config";
 import {
   depositStepLabel,
   guestPayPanel,
@@ -62,6 +62,7 @@ async function Status({ params }: BookingPageProps) {
 
   const status = effectiveBookingStatus(booking.status, booking.hold_expires_at);
   const mpesaEnabled = mpesaPaymentsEnabled();
+  const promptMode = paymentPromptMode();
   const succeededDeposit = booking.payments.find(
     (payment) => payment.kind === "deposit" && payment.status === "succeeded",
   );
@@ -80,6 +81,7 @@ async function Status({ params }: BookingPageProps) {
     mpesaDeposit: succeededDeposit?.provider === "mpesa_daraja",
     refundRequired: succeededFacts.refundRequired,
     refundReason: succeededFacts.refundReason,
+    promptMode,
   });
   const isInquiry = status === "inquiry";
   const hasVenueChefs = booking.booking_addons.some(
@@ -130,6 +132,7 @@ async function Status({ params }: BookingPageProps) {
           phone={booking.client_phone}
           failureReason={panel.failureReason}
           refundReason={panel.refundReason}
+          sandbox={promptMode === "sandbox"}
         />
       )}
 

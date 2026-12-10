@@ -8,6 +8,7 @@ import {
   pollDepositAction,
 } from "@/app/actions/guest-deposit";
 import { DepositConsentLine } from "@/components/legal-consent";
+import { SANDBOX_PROMPT_NOTE } from "@/lib/payment-copy";
 import { phoneEntryNote } from "@/lib/phone-entry";
 import { formatKes } from "@/lib/pricing";
 
@@ -29,6 +30,7 @@ type DepositPayPanelProps = {
   phone: string;
   failureReason: string | null;
   refundReason: string | null;
+  sandbox?: boolean;
 };
 
 const INPUT_CLASS = "h-12 w-full rounded-xl border bg-background px-4 text-base";
@@ -52,6 +54,7 @@ export function DepositPayPanel({
   phone: initialPhone,
   failureReason: initialFailure,
   refundReason,
+  sandbox = false,
 }: DepositPayPanelProps) {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>(initialPhase);
@@ -136,6 +139,7 @@ export function DepositPayPanel({
         Due on the day, 70%: {formatKes(balanceKes)}. The rest is not collected
         in the app.
       </p>
+      {sandbox && <p className="text-sm text-muted-foreground">{SANDBOX_PROMPT_NOTE}</p>}
       {holdExpiresAt && (
         <p role="timer" className="rounded-2xl bg-sand px-3 py-2 text-sm font-semibold">
           {remainingLabel(holdExpiresAt, nowMs)}
@@ -146,8 +150,9 @@ export function DepositPayPanel({
         <div role="status" className="rounded-2xl bg-secondary p-3 text-sm text-secondary-foreground">
           <p className="font-semibold">Waiting for your M-Pesa PIN</p>
           <p className="mt-1">
-            Check your phone and enter the PIN. This page checks every few
-            seconds. Leave it open until the result shows.
+            {sandbox
+              ? "Check the phone for the Safaricom test prompt and enter the PIN. This page checks every few seconds."
+              : "Check your phone and enter the PIN. This page checks every few seconds. Leave it open until the result shows."}
           </p>
         </div>
       )}
