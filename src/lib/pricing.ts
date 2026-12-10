@@ -30,6 +30,7 @@ export type AddonOption = {
   label: string;
   note: string;
   priceKes: number | null;
+  isSample: boolean;
 };
 
 export type QuoteLine = {
@@ -64,6 +65,7 @@ export function getAddonOptions(
       label: "Venue chefs",
       note: "Priced by the venue in your final quote.",
       priceKes: null,
+      isSample: false,
     });
   }
 
@@ -78,6 +80,7 @@ export function getAddonOptions(
       label: vendor.name,
       note: vendor.description,
       priceKes: vendor.client_price_kes,
+      isSample: vendor.is_simulated,
     });
   }
 
@@ -87,6 +90,7 @@ export function getAddonOptions(
       label: "I'll bring my own",
       note: "You arrange this yourself. We note it on your booking.",
       priceKes: 0,
+      isSample: false,
     });
   }
 

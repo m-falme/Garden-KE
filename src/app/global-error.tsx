@@ -12,7 +12,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
         <html lang="en">
             <body className="bg-background text-foreground">
                 <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-4 px-5 text-center">
-                    <h1 className="text-2x1 font-bold">Something went wrong</h1>
+                    <h1 className="text-2xl font-bold">Something went wrong</h1>
                     <p className="max-w-xs text-[15px] text-muted-foreground">
                         Please try again in a moment.
                     </p>

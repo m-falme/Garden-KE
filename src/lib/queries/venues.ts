@@ -2,7 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 
 const VENUE_COLUMNS =
-  "id, slug, title, description, space_type, area, capacity_max, base_price_kes, includes_tents, includes_chairs, in_house_catering, allows_outside_vendors, images" as const;
+  "id, slug, title, description, space_type, area, capacity_max, base_price_kes, includes_tents, includes_chairs, in_house_catering, allows_outside_vendors, images, is_simulated" as const;
 
 export async function getActiveVenues() {
   "use cache";

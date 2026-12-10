@@ -81,7 +81,7 @@ export function buildPipelineMessages(
         {
           recipientType: "client",
           to: context.clientPhone,
-          body: `Hi ${name}, your quote for ${ref} at ${venue} on ${date} is ${formatKes(context.totalKes)}. A deposit of ${formatKes(context.depositKes)} secures your date.`,
+          body: `Hi ${name}, your quote for ${ref} at ${venue} on ${date} is ${formatKes(context.totalKes)}. We'll contact you about a deposit of ${formatKes(context.depositKes)} to hold the date.`,
         },
       ];
     case "deposit_paid":
@@ -89,7 +89,7 @@ export function buildPipelineMessages(
         {
           recipientType: "client",
           to: context.clientPhone,
-          body: `Thank you ${name}. We received your deposit of ${formatKes(context.depositKes)} for ${ref}. We are confirming everything with the venue and your crew.`,
+          body: `Hi ${name}. A simulated test payment of ${formatKes(context.depositKes)} was recorded for ${ref}. No M-Pesa charge was made. We'll contact you to confirm.`,
         },
       ];
     case "confirmed":

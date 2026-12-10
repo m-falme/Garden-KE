@@ -17,6 +17,7 @@ const karen: PublicVenue = {
   in_house_catering: "optional",
   allows_outside_vendors: true,
   images: [],
+  is_simulated: false,
 };
 
 const kiambu: PublicVenue = {
@@ -37,6 +38,7 @@ const vendors: PublicVendor[] = [
     area_coverage: ["Karen", "Kiambu Road"],
     client_price_kes: 6000,
     portfolio_images: [],
+    is_simulated: false,
   },
   {
     id: "vendor-catering",
@@ -46,6 +48,7 @@ const vendors: PublicVendor[] = [
     area_coverage: ["Karen", "Kiambu Road"],
     client_price_kes: 28000,
     portfolio_images: [],
+    is_simulated: false,
   },
   {
     id: "vendor-photo",
@@ -55,6 +58,7 @@ const vendors: PublicVendor[] = [
     area_coverage: ["Karen", "Kiambu Road"],
     client_price_kes: 10000,
     portfolio_images: [],
+    is_simulated: false,
   },
 ];
 
@@ -112,6 +116,17 @@ describe("getAddonOptions", () => {
 
     expect(options).toHaveLength(1);
     expect(options[0]?.choice.fulfillment).toBe("venue_included");
+  });
+
+  it("marks a simulated vendor as a sample listing", () => {
+    const options = getAddonOptions(karen, "sound", [
+      { ...vendors[0]!, is_simulated: true },
+    ]);
+    const crew = options.find(
+      (option) => option.choice.fulfillment === "platform_vendor",
+    );
+
+    expect(crew?.isSample).toBe(true);
   });
 
   it("offers no bring-your-own option when outside vendors are not allowed", () => {

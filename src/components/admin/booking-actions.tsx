@@ -22,8 +22,8 @@ type Message = { kind: "success" | "error"; text: string };
 
 const ACTION_LABELS: Record<BookingStatus, string> = {
   inquiry: "Reopen",
-  quoting: "Send quote to client",
-  deposit_paid: "Request M-Pesa deposit",
+  quoting: "Mark quote ready",
+  deposit_paid: "Record test deposit",
   confirmed: "Confirm booking",
   cancelled: "Cancel booking",
 };
@@ -48,7 +48,7 @@ export function BookingActions({
     if (
       to === "cancelled" &&
       !window.confirm(
-        "Cancel this booking? The client, venue and crew will be notified.",
+        "Cancel this booking? We will record the cancellation. No WhatsApp or SMS is sent.",
       )
     ) {
       return;
@@ -104,8 +104,10 @@ export function BookingActions({
           className="flex flex-col gap-3 rounded-2xl border bg-card p-4"
         >
           <p className="text-sm text-muted-foreground">
-            Set the final quote before sending it. Add the venue chefs here if
-            they apply: raise both numbers by what the venue charges.
+            Set the final quote, then mark it ready. The guest sees it when
+            they look up the booking. We do not send WhatsApp or SMS. Add the
+            venue chefs here if they apply: raise both numbers by what the
+            venue charges.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">

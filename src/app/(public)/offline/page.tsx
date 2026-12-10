@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { WifiOff} from "lucide-react";
+import { WifiOff } from "lucide-react";
+import { ReloadButton } from "./reload-button";
 
 export const metadata: Metadata = {
     title: "Offline",
@@ -18,10 +19,10 @@ export default function OfflinePage() {
                 We cannot reach Bustani right now. Pages you have already opened still
                 work. Reconnect to see the rest.
             </p>
-            <div className="flex w-flex-col gap-3">
-                <a href="" className="flex h-12 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground" >
+            <div className="flex w-full max-w-xs flex-col gap-3">
+                <ReloadButton className="h-12 w-full rounded-full bg-primary text-sm font-semibold text-primary-foreground">
                     Try again
-                </a>
+                </ReloadButton>
                 <Link href="/" className="flex h-12 items-center justify-center text-sm font-semibold text-primary">
                 Back to explore
                 </Link>

@@ -48,10 +48,13 @@ describe("buildPipelineMessages", () => {
     expect(messages[0]?.body).toContain("12,600");
   });
 
-  it("only thanks the client when the deposit arrives", () => {
+  it("only tells the client when a test deposit is recorded", () => {
     const messages = buildPipelineMessages("deposit_paid", context);
 
     expect(messages.map((message) => message.recipientType)).toEqual(["client"]);
+    expect(messages[0]?.body).toMatch(/simulated test payment/i);
+    expect(messages[0]?.body).not.toMatch(/we received your deposit/i);
+    expect(messages[0]?.body).toContain("12,600");
   });
 
   it("tells the client, venue and each crew member when confirmed", () => {

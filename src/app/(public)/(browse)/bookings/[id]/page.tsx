@@ -69,8 +69,11 @@ async function Status({ params }: BookingPageProps) {
       </div>
 
       {booking.status === "quoting" && booking.deposit_kes !== null && (
-        <p className="rounded-2xl bg-secondary p-4 text-sm font-semibold text-secondary-foreground">
-          Deposit to pay: {formatKes(booking.deposit_kes)}
+        <p className="rounded-2xl bg-secondary p-4 text-sm text-secondary-foreground">
+          <span className="font-semibold">
+            Deposit to hold the date: {formatKes(booking.deposit_kes)}.
+          </span>{" "}
+          We&apos;ll contact you to arrange it. Nothing is charged in the app.
         </p>
       )}
 
