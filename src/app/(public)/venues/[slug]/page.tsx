@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MapPin } from "lucide-react";
 import { EventBuilder } from "@/components/event-builder";
+import { hasLivePublicSupabase } from "@/lib/env";
 import { getVendorsForArea } from "@/lib/queries/vendors";
 import { getActiveVenueSlugs, getVenueBySlug } from "@/lib/queries/venues";
 import {
@@ -13,7 +14,15 @@ import {
 
 type VenuePageProps = PageProps<"/venues/[slug]">;
 
+// Cache Components rejects an empty generateStaticParams result. Without a
+// live database, prerender one inert slug so real venues still render on demand.
+const BUILD_ONLY_SLUG = "__build_only__";
+
 export async function generateStaticParams() {
+  if (!hasLivePublicSupabase()) {
+    return [{ slug: BUILD_ONLY_SLUG }];
+  }
+
   const slugs = await getActiveVenueSlugs();
   return slugs.map(({ slug }) => ({ slug }));
 }
@@ -28,6 +37,11 @@ export default function VenuePage({ params }: VenuePageProps) {
 
 async function VenueDetails({ params }: { params: VenuePageProps["params"] }) {
   const { slug } = await params;
+
+  if (!hasLivePublicSupabase()) {
+    notFound();
+  }
+
   const venue = await getVenueBySlug(slug);
 
   if (!venue) {

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { SavedView } from "@/components/saved-view";
+import { hasLivePublicSupabase } from "@/lib/env";
 import { getActiveVenues } from "@/lib/queries/venues";
 
 export const metadata: Metadata = { title: "Saved" };
 
 export default async function SavedPage() {
-  const venues = await getActiveVenues();
+  const venues = hasLivePublicSupabase() ? await getActiveVenues() : [];
 
   return (
     <main className="px-5 pt-6">

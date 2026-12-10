@@ -29,6 +29,30 @@ describe("environment settings", () => {
 
     expect(env.publicEnv.supabaseUrl).toBe("https://abcd.supabase.co");
     expect(env.getSecretKey()).toBe("sb_secret_test");
+    expect(env.hasLivePublicSupabase()).toBe(true);
+  });
+
+  it("treats a reserved .invalid host as no live database", async () => {
+    useEnv({ NEXT_PUBLIC_SUPABASE_URL: "https://example.invalid" });
+    const env = await loadEnv();
+
+    expect(env.hasLivePublicSupabase()).toBe(false);
+  });
+
+  it("treats a local Supabase URL as live", async () => {
+    useEnv({ NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321" });
+    const env = await loadEnv();
+
+    expect(env.hasLivePublicSupabase()).toBe(true);
+  });
+
+  it("treats missing public settings as no live database", async () => {
+    useEnv();
+    const env = await loadEnv();
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "");
+
+    expect(env.hasLivePublicSupabase()).toBe(false);
   });
 
   it("trims stray spaces from values", async () => {
