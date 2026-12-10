@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, OG_LOCALE, SITE_NAME } from "@/lib/brand";
+import { isAllowedImageUrl } from "@/lib/listing-images";
 import { formatKes } from "@/lib/pricing";
 import { DEFAULT_OG_IMAGE, NOINDEX } from "@/lib/site";
 
@@ -26,8 +27,6 @@ export type VendorListingMeta = {
   isSimulated: boolean;
 };
 
-const ABSOLUTE_HTTP = /^https?:\/\//i;
-
 export function readOptionalString(record: object, key: string): string | null {
   if (!(key in record)) return null;
   const value = (record as Record<string, unknown>)[key];
@@ -39,25 +38,13 @@ export function readOptionalString(record: object, key: string): string | null {
 function asImageUrl(value: unknown, origin?: string): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
-  if (trimmed === "" || trimmed.startsWith("//")) return null;
-
-  if (ABSOLUTE_HTTP.test(trimmed)) {
-    try {
-      const url = new URL(trimmed);
-      if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-      return url.href;
-    } catch {
-      return null;
-    }
+  if (!isAllowedImageUrl(trimmed)) return null;
+  if (trimmed.startsWith("/")) {
+    if (!origin) return trimmed;
+    const base = origin.endsWith("/") ? origin : `${origin}/`;
+    return new URL(trimmed, base).href;
   }
-
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return null;
-  if (!origin) return trimmed;
-  try {
-    return new URL(trimmed, origin.endsWith("/") ? origin : `${origin}/`).href;
-  } catch {
-    return null;
-  }
+  return trimmed;
 }
 
 /**

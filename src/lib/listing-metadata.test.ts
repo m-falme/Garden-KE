@@ -49,28 +49,32 @@ describe("venue metadata", () => {
     expect(metadata.twitter?.images).toEqual(["/venues/karen-rose-garden/og"]);
   });
 
-  it("prefers a cover photo and otherwise the first real image", () => {
+  it("prefers an allowed cover photo and otherwise the first allowed image", () => {
+    const cover = "/images/sample/karen-rose-garden-cover.webp";
+    const stored =
+      "https://abcd.supabase.co/storage/v1/object/public/photos/lawn.jpg";
+
+    expect(
+      listingImageUrl({
+        coverImageUrl: cover,
+        images: [stored],
+      }),
+    ).toBe(cover);
+
     expect(
       listingImageUrl({
         coverImageUrl: "https://cdn.example.com/cover.jpg",
-        images: ["https://cdn.example.com/other.jpg"],
+        images: ["javascript:alert(1)", stored],
       }),
-    ).toBe("https://cdn.example.com/cover.jpg");
-
-    expect(
-      listingImageUrl({
-        coverImageUrl: null,
-        images: ["javascript:alert(1)", "https://cdn.example.com/lawn.jpg"],
-      }),
-    ).toBe("https://cdn.example.com/lawn.jpg");
+    ).toBe(stored);
 
     const metadata = venuePageMetadata({
       ...VENUE,
-      coverImageUrl: "https://cdn.example.com/cover.jpg",
+      coverImageUrl: cover,
     });
     const images = metadata.openGraph?.images;
     const image = Array.isArray(images) ? images[0] : images;
-    expect(image).toMatchObject({ url: "https://cdn.example.com/cover.jpg" });
+    expect(image).toMatchObject({ url: cover });
   });
 
   it("hides sample listings from search", () => {
@@ -96,10 +100,15 @@ describe("venue structured data", () => {
     expect(JSON.stringify(data)).not.toMatch(/aggregateRating|review/i);
 
     const withPhoto = venueJsonLd(
-      { ...VENUE, images: ["https://cdn.example.com/lawn.jpg"] },
+      {
+        ...VENUE,
+        images: ["/images/sample/karen-rose-garden-cover.webp"],
+      },
       "https://bustani.example.com",
     );
-    expect(withPhoto.image).toBe("https://cdn.example.com/lawn.jpg");
+    expect(withPhoto.image).toBe(
+      "https://bustani.example.com/images/sample/karen-rose-garden-cover.webp",
+    );
   });
 
   it("escapes markup in the JSON-LD script", () => {
