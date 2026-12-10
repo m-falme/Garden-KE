@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { hasBookingAccess } from "@/lib/booking-access";
 import { Check } from "lucide-react";
 import { z } from "zod";
 import { SummaryRow } from "@/components/summary-row";
@@ -35,6 +36,10 @@ async function Status({ params }: BookingPageProps) {
 
   if (!z.uuid().safeParse(id).success) {
     notFound();
+  }
+
+  if (!(await hasBookingAccess(id))) {
+    redirect("/bookings?notice=access");
   }
 
   const booking = await getBookingTracking(id);

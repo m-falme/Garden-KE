@@ -1,7 +1,10 @@
 "use server";
 
 import { z } from "zod";
+import { grantBookingAccess } from "@/lib/booking-access";
 import { bookingRequestSchema } from "@/lib/booking-schema";
+import { enforceIpRateLimit } from "@/lib/enforce-rate-limit";
+import { RATE_LIMITS } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createBooking } from "@/services/booking.service";
 
@@ -26,11 +29,17 @@ export async function submitBookingRequest(
     };
   }
 
+  const limit = await enforceIpRateLimit(RATE_LIMITS.createBooking);
+  if (!limit.ok) {
+    return { ok: false, error: limit.error, fieldErrors: {} };
+  }
+
   const result = await createBooking(createAdminClient(), parsed.data);
 
   if (!result.ok) {
     return { ok: false, error: result.error, fieldErrors: {} };
   }
 
+  await grantBookingAccess(result.bookingId);
   return { ok: true, bookingId: result.bookingId };
 }

@@ -2,7 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { isAdminEmail } from "@/lib/auth/admin";
+import { isAdminEmail } from "@/lib/auth/allowlist";
+import { assertAdminAllowlist } from "@/lib/env";
+import { enforceIpRateLimit } from "@/lib/enforce-rate-limit";
+import { RATE_LIMITS } from "@/lib/rate-limit";
 import { createSessionClient } from "@/lib/supabase/server";
 
 export type SignInState = { error: string | null };
@@ -16,9 +19,16 @@ export async function signInAdmin(
   _previous: SignInState,
   formData: FormData,
 ): Promise<SignInState> {
+  assertAdminAllowlist();
+
   const parsed = signInSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
     return { error: "Enter your email and password." };
+  }
+
+  const limit = await enforceIpRateLimit(RATE_LIMITS.adminLogin);
+  if (!limit.ok) {
+    return { error: limit.error };
   }
 
   const supabase = await createSessionClient();

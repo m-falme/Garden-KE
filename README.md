@@ -24,9 +24,9 @@ Node.js 20.9 or later. Continuous integration runs on Node.js 26.
    cp .env.example .env.local
    ```
 
-   `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` come from the project's API settings. `SUPABASE_SECRET_KEY` stays on the server. `ADMIN_EMAILS` is a comma-separated list of accounts allowed into the control room.
+   `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` come from the project's API settings. `SUPABASE_SECRET_KEY` stays on the server. It also signs the cookie that opens a booking status page and the keys stored by the rate limiter. `ADMIN_EMAILS` is a comma-separated list of accounts allowed into the control room. Leave it empty and `/admin` fails with a clear error instead of a login that can never succeed.
 
-3. Apply the SQL files in `supabase/migrations` to that database, in filename order. With the Supabase CLI linked to the project, `supabase db push` does this. The files expect the standard Supabase roles (`anon`, `authenticated`, and `service_role`).
+3. Apply the SQL files in `supabase/migrations` to that database, in filename order, including `20261210150138_security_hardening.sql`. With the Supabase CLI linked to the project, `supabase db push` does this. The files expect the standard Supabase roles (`anon`, `authenticated`, and `service_role`). Until that migration is applied, creating a booking, looking one up, and signing in to admin ask the visitor to try again shortly, and date checks stay unknown.
 
 4. Load the sample venues and vendors:
 
@@ -42,7 +42,7 @@ Node.js 20.9 or later. Continuous integration runs on Node.js 26.
    npm run dev
    ```
 
-   The site is at [http://localhost:3000](http://localhost:3000). Sign in to the control room at [http://localhost:3000/admin/login](http://localhost:3000/admin/login).
+   The site is at [http://localhost:3000](http://localhost:3000). Sign in to the control room at [http://localhost:3000/admin/login](http://localhost:3000/admin/login). A guest opens a booking with the `GRD-###` reference and the phone they booked with. That lookup sets a cookie for seven days. The status link does not open without it.
 
 ## Scripts
 

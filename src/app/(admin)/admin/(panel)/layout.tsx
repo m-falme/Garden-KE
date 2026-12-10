@@ -1,8 +1,19 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { signOutAdmin } from "@/app/actions/admin-auth";
+import { requireAdmin } from "@/lib/auth/admin";
 
 export default function PanelLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading...</p>}>
+      <AuthorizedPanel>{children}</AuthorizedPanel>
+    </Suspense>
+  );
+}
+
+async function AuthorizedPanel({ children }: { children: ReactNode }) {
+  await requireAdmin();
+
   return (
     <div className="flex flex-col gap-6 py-6">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
