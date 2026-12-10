@@ -2,8 +2,13 @@ import type { Metadata } from "next";
 import { SavedView } from "@/components/saved-view";
 import { hasLivePublicSupabase } from "@/lib/env";
 import { getActiveVenues } from "@/lib/queries/venues";
+import { publicPageMetadata } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Saved" };
+export const metadata: Metadata = publicPageMetadata({
+  title: "Saved spaces",
+  description: "Kept on this phone, ready when you plan your event.",
+  path: "/saved",
+});
 
 export default async function SavedPage() {
   const venues = hasLivePublicSupabase() ? await getActiveVenues() : [];
