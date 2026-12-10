@@ -1,9 +1,10 @@
 import { Leaf } from "lucide-react";
 import { ExploreView } from "@/components/explore-view";
+import { hasLivePublicSupabase } from "@/lib/env";
 import { getActiveVenues } from "@/lib/queries/venues";
 
 export default async function ExplorePage() {
-  const venues = await getActiveVenues();
+  const venues = hasLivePublicSupabase() ? await getActiveVenues() : [];
 
   return (
     <main className="px-5 pt-4">

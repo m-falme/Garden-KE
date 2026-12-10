@@ -64,6 +64,27 @@ function readPublicEnv() {
 
 export const publicEnv = readPublicEnv();
 
+/**
+ * True when the public Supabase settings point at a project we can query.
+ * A missing URL or key is not live. Hosts under the reserved `.invalid` TLD
+ * are the CI placeholder: `next build` can run without a database.
+ * A local Supabase URL (localhost, 127.0.0.1) is live.
+ */
+export function hasLivePublicSupabase(): boolean {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ?? "";
+  if (url === "" || key === "") return false;
+
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
+    const host = parsed.hostname.toLowerCase();
+    return host !== "invalid" && !host.endsWith(".invalid");
+  } catch {
+    return false;
+  }
+}
+
 export function getSecretKey(): string {
   const problems: string[] = [];
 

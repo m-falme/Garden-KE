@@ -8,7 +8,7 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
       - name: Get the code
@@ -34,3 +34,74 @@ jobs:
 
       - name: Unit tests
         run: npm test
+
+      - name: Audit production dependencies
+        run: npm audit --audit-level=high --omit=dev
+
+      - name: Build
+        env:
+          # Reserved .invalid host. The app skips database prerender when it sees one.
+          NEXT_PUBLIC_SUPABASE_URL: https://example.invalid
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+        run: npm run build
+
+  migrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: bustani
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d bustani"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Install psql
+        run: sudo apt-get update && sudo apt-get install --yes postgresql-client
+
+      - name: Apply migrations
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -eu
+          psql -h localhost -U postgres -d bustani -v ON_ERROR_STOP=1 <<'SQL'
+          create role anon nologin noinherit;
+          create role authenticated nologin noinherit;
+          create role service_role nologin noinherit bypassrls;
+          SQL
+          for file in supabase/migrations/*.sql; do
+            echo "Applying ${file}"
+            psql -h localhost -U postgres -d bustani -v ON_ERROR_STOP=1 -f "${file}"
+          done
+          psql -h localhost -U postgres -d bustani -v ON_ERROR_STOP=1 <<'SQL'
+          do $$
+          begin
+            if to_regclass('public.venues') is null then
+              raise exception 'venues table was not created';
+            end if;
+            if not exists (
+              select 1
+              from information_schema.columns
+              where table_schema = 'public'
+                and table_name = 'bookings'
+                and column_name = 'deposit_kes'
+            ) then
+              raise exception 'deposit_kes column was not created';
+            end if;
+            if to_regclass('public.bookings_one_hold_per_venue_date') is null then
+              raise exception 'one-hold-per-date index was not created';
+            end if;
+          end $$;
+          SQL
