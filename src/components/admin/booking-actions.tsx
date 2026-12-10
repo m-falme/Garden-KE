@@ -7,6 +7,7 @@ import {
   updateQuoteAction,
 } from "@/app/actions/admin-bookings";
 import { DepositConsentLine } from "@/components/legal-consent";
+import { cancellationConfirmCopy } from "@/lib/cancellation-copy";
 import {
   STATUS_LABELS,
   getNextStatuses,
@@ -20,6 +21,8 @@ type BookingActionsProps = {
   totalInternalCostKes: number;
   refundPaymentId: string | null;
   collectsMpesa: boolean;
+  eventDate: string;
+  succeededDepositKes: number | null;
 };
 
 type Message = { kind: "success" | "error"; text: string };
@@ -46,6 +49,8 @@ export function BookingActions({
   totalInternalCostKes,
   refundPaymentId,
   collectsMpesa,
+  eventDate,
+  succeededDepositKes,
 }: BookingActionsProps) {
   const [message, setMessage] = useState<Message | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -57,7 +62,12 @@ export function BookingActions({
     if (
       to === "cancelled" &&
       !window.confirm(
-        "Cancel this booking? We will record the cancellation. No WhatsApp or SMS is sent.",
+        cancellationConfirmCopy({
+          fromStatus: status,
+          eventDate,
+          cancelledAt: new Date(),
+          succeededDepositKes,
+        }),
       )
     ) {
       return;

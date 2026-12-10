@@ -1,3 +1,4 @@
+import { balanceDueOnTheDayKes, calculateDepositKes } from "@/lib/deposit";
 import { listingPhoto, type ListingPhoto } from "@/lib/listing-images";
 import type { PublicVendor } from "@/lib/queries/vendors";
 import type { PublicVenue } from "@/lib/queries/venues";
@@ -48,8 +49,26 @@ export type Quote = {
   hasSeparatelyPricedItems: boolean;
 };
 
+/** Grouped with commas so server and phone render the same string. */
 export function formatKes(amount: number): string {
-  return `KES ${amount.toLocaleString("en-KE")}`;
+  const rounded = Math.round(amount);
+  const sign = rounded < 0 ? "-" : "";
+  const body = Math.abs(rounded)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return `KES ${sign}${body}`;
+}
+
+/** 30% deposit and 70% balance for a total, using the same rounding as a quote. */
+export function estimateDepositSplit(totalKes: number): {
+  depositKes: number;
+  balanceKes: number;
+} {
+  const depositKes = calculateDepositKes(totalKes);
+  return {
+    depositKes,
+    balanceKes: balanceDueOnTheDayKes(totalKes, depositKes),
+  };
 }
 
 export function getAddonOptions(

@@ -22,4 +22,21 @@ export async function getVendorsForArea(area: string) {
   return data;
 }
 
+export async function getActiveVendors() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("vendors");
+
+  const { data, error } = await createPublicClient()
+    .from("vendors")
+    .select(VENDOR_COLUMNS)
+    .eq("status", "active")
+    .order("name", { ascending: true });
+
+  if (error) {
+    throw new Error(`Failed to load vendors: ${error.message}`);
+  }
+  return data ?? [];
+}
+
 export type PublicVendor = Awaited<ReturnType<typeof getVendorsForArea>>[number];

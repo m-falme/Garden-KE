@@ -116,6 +116,12 @@ export default async function AdminBookingPage({ params }: BookingPageProps) {
         totalInternalCostKes={booking.total_internal_cost_kes}
         refundPaymentId={refundOwed?.id ?? null}
         collectsMpesa={collectsMpesa}
+        eventDate={booking.event_date}
+        succeededDepositKes={
+          booking.payments.find(
+            (payment) => payment.kind === "deposit" && payment.status === "succeeded",
+          )?.amount_kes ?? null
+        }
       />
 
       <div className="grid gap-8 md:grid-cols-2">

@@ -33,8 +33,9 @@ export function VenueGallery({
   return (
     <section aria-roledescription="carousel" aria-label={`Photos of ${title}`}>
       <div
-        className="relative aspect-[3/2] overflow-hidden bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring"
+        className="relative aspect-[3/2] overflow-hidden bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring lg:aspect-[16/10]"
         tabIndex={0}
+        style={{ touchAction: "pan-y" }}
         onKeyDown={(event) => {
           if (event.key === "ArrowRight") {
             event.preventDefault();
@@ -42,6 +43,12 @@ export function VenueGallery({
           } else if (event.key === "ArrowLeft") {
             event.preventDefault();
             go(index - 1);
+          } else if (event.key === "Home") {
+            event.preventDefault();
+            go(0);
+          } else if (event.key === "End") {
+            event.preventDefault();
+            go(count - 1);
           }
         }}
         onPointerDown={(event) => setDragStart(event.clientX)}
@@ -86,8 +93,16 @@ export function VenueGallery({
           </>
         )}
         <p className="sr-only" aria-live="polite">
-          {count === 0 ? "No photo yet" : `Photo ${index + 1} of ${count}`}
+          {count === 0
+            ? "No photo yet"
+            : `Photo ${index + 1} of ${count}. ${selected?.alt ?? ""}`}
         </p>
+        <p className="sr-only">Use the left and right arrow keys to change the photo.</p>
+        {count > 1 && (
+          <p className="absolute right-3 bottom-3 z-10 rounded-full bg-background/90 px-3 py-1 text-xs font-semibold">
+            {index + 1} / {count}
+          </p>
+        )}
       </div>
       {count > 1 && (
         <ul className="flex gap-2 overflow-x-auto px-4 py-3">

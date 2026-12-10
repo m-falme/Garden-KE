@@ -38,13 +38,13 @@ export default function ProfilePage() {
   const supportUrl = getSupportWhatsAppUrl("Hi Bustani, I need some help.");
 
   return (
-    <main className="flex flex-col gap-8 px-5 pt-6">
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 pt-6 sm:px-6">
       <header className="flex flex-col gap-3">
         <div className="flex items-center gap-2.5">
           <span className="flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground">
             <Leaf className="size-6" aria-hidden="true" />
           </span>
-          <h1 className="font-heading text-[27px] leading-tight font-bold tracking-tight">
+          <h1 className="font-heading text-title font-bold tracking-tight">
             Bustani
           </h1>
         </div>

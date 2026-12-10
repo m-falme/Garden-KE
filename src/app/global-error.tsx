@@ -11,7 +11,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
     return (
         <html lang="en">
             <body className="bg-background text-foreground">
-                <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-4 px-5 text-center">
+                <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col items-center justify-center gap-4 px-4 text-center">
                     <h1 className="text-2xl font-bold">Something went wrong</h1>
                     <p className="max-w-xs text-[15px] text-muted-foreground">
                         Please try again in a moment.

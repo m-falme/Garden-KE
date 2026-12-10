@@ -114,7 +114,7 @@ export function LegalArticle({
   showToc: boolean;
 }) {
   return (
-    <main className="flex flex-col gap-6 px-5 pt-6 pb-12">
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pt-6 pb-12 sm:px-6">
       <header className="flex flex-col gap-2">
         <Link href="/" className={`w-fit text-sm ${LINK_CLASS}`}>
           Back to Bustani
@@ -159,7 +159,7 @@ export function LegalArticle({
           key={section.id}
           id={section.id}
           aria-labelledby={`${section.id}-heading`}
-          className="flex scroll-mt-6 flex-col gap-3"
+          className="flex scroll-mt-20 flex-col gap-3"
         >
           <h2
             id={`${section.id}-heading`}
