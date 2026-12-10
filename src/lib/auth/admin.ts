@@ -1,13 +1,14 @@
 import "server-only";
 import { redirect } from "next/navigation";
-import { getAdminEmails } from "@/lib/env";
+import { isAdminEmail } from "@/lib/auth/allowlist";
+import { assertAdminAllowlist } from "@/lib/env";
 import { createSessionClient } from "@/lib/supabase/server";
 
-export function isAdminEmail(email: string): boolean {
-  return getAdminEmails().includes(email.trim().toLowerCase());
-}
+export { isAdminEmail };
 
 export async function requireAdmin() {
+  assertAdminAllowlist();
+
   const supabase = await createSessionClient();
   const { data, error } = await supabase.auth.getUser();
   const user = data.user;

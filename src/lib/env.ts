@@ -32,6 +32,37 @@ function failIfProblems(problems: readonly string[]): void {
   }
 }
 
+function decodeBase64Url(value: string): string | null {
+  if (value === "" || value.length > 8192) return null;
+  try {
+    const padded =
+      value.replace(/-/g, "+").replace(/_/g, "/") +
+      "=".repeat((4 - (value.length % 4)) % 4);
+    const binary = atob(padded);
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
+function legacyJwtRole(token: string): string | null {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const json = decodeBase64Url(parts[1] ?? "");
+  if (json === null) return null;
+  try {
+    const payload: unknown = JSON.parse(json);
+    if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
+      return null;
+    }
+    if (!("role" in payload) || typeof payload.role !== "string") return null;
+    return payload.role;
+  } catch {
+    return null;
+  }
+}
+
 function readPublicEnv() {
   const problems: string[] = [];
 
@@ -54,6 +85,11 @@ function readPublicEnv() {
   if (supabasePublishableKey.startsWith("sb_secret_")) {
     problems.push(
       "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY contains a SECRET key. Use the publishable key here; the secret key must never be public",
+    );
+  }
+  if (legacyJwtRole(supabasePublishableKey)?.toLowerCase() === "service_role") {
+    problems.push(
+      "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is a service_role key. Use the publishable or anon key here; the service role key must never be public",
     );
   }
 
@@ -110,4 +146,14 @@ export function getAdminEmails(): string[] {
     .split(",")
     .map((email) => email.trim().toLowerCase())
     .filter((email) => email !== "");
+}
+
+export function assertAdminAllowlist(): readonly string[] {
+  const emails = getAdminEmails();
+  if (emails.length === 0) {
+    throw new Error(
+      "ADMIN_EMAILS is empty. Set ADMIN_EMAILS to a comma-separated list of admin email addresses.",
+    );
+  }
+  return emails;
 }

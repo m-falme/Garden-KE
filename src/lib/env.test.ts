@@ -85,6 +85,40 @@ describe("environment settings", () => {
     await expect(loadEnv()).rejects.toThrow("SECRET key");
   });
 
+  it("refuses a legacy service_role JWT in a public setting", async () => {
+    useEnv({
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: unsignedJwt({
+        role: "service_role",
+        iss: "supabase",
+      }),
+    });
+
+    await expect(loadEnv()).rejects.toThrow("service_role");
+  });
+
+  it("accepts a legacy anon JWT as the public key", async () => {
+    const anonKey = unsignedJwt({ role: "anon", iss: "supabase" });
+    useEnv({ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: anonKey });
+    const env = await loadEnv();
+
+    expect(env.publicEnv.supabasePublishableKey).toBe(anonKey);
+  });
+
+  it("accepts a legacy service_role JWT as the secret key", async () => {
+    const secret = unsignedJwt({ role: "service_role", iss: "supabase" });
+    useEnv({ SUPABASE_SECRET_KEY: secret });
+    const env = await loadEnv();
+
+    expect(env.getSecretKey()).toBe(secret);
+  });
+
+  it("ignores a public key that is not a service_role JWT", async () => {
+    useEnv({ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "aaa.@@@.ccc" });
+    const env = await loadEnv();
+
+    expect(env.publicEnv.supabasePublishableKey).toBe("aaa.@@@.ccc");
+  });
+
   it("complains when the secret key is missing", async () => {
     useEnv({ SUPABASE_SECRET_KEY: "" });
     const env = await loadEnv();
@@ -115,4 +149,29 @@ describe("environment settings", () => {
 
     expect(env.getAdminEmails()).toEqual([]);
   });
+
+  it("fails loudly when the admin allowlist is empty", async () => {
+    useEnv({ ADMIN_EMAILS: " , " });
+    const env = await loadEnv();
+
+    expect(() => env.assertAdminAllowlist()).toThrow("ADMIN_EMAILS is empty");
+  });
+
+  it("returns the tidy allowlist when it is set", async () => {
+    useEnv();
+    const env = await loadEnv();
+
+    expect(env.assertAdminAllowlist()).toEqual([
+      "admin@example.com",
+      "second@example.com",
+    ]);
+  });
 });
+
+function unsignedJwt(payload: Record<string, unknown>): string {
+  const header = Buffer.from(
+    JSON.stringify({ alg: "HS256", typ: "JWT" }),
+  ).toString("base64url");
+  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  return `${header}.${body}.signature`;
+}

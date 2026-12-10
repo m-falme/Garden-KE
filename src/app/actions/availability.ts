@@ -1,8 +1,9 @@
 "use server";
 
 import { z } from "zod";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { isDateAvailable } from "@/services/availability.service";
+import { enforceIpRateLimit } from "@/lib/enforce-rate-limit";
+import { RATE_LIMITS } from "@/lib/rate-limit";
+import { createPublicClient } from "@/lib/supabase/public";
 
 const inputSchema = z.object({
   venueSlug: z.string().min(1).max(100),
@@ -21,25 +22,23 @@ export async function checkDateAvailability(
     return { status: "unknown" };
   }
 
-  const supabase = createAdminClient();
-
-  const venueResult = await supabase
-    .from("venues")
-    .select("id")
-    .eq("slug", parsed.data.venueSlug)
-    .eq("status", "active")
-    .maybeSingle();
-  if (venueResult.error) {
-    throw new Error(`Failed to load venue: ${venueResult.error.message}`);
-  }
-  if (!venueResult.data) {
+  const limit = await enforceIpRateLimit(RATE_LIMITS.availability);
+  if (!limit.ok) {
     return { status: "unknown" };
   }
 
-  const available = await isDateAvailable(
-    supabase,
-    venueResult.data.id,
-    parsed.data.eventDate,
+  const { data, error } = await createPublicClient().rpc(
+    "venue_date_is_available",
+    {
+      p_venue_slug: parsed.data.venueSlug,
+      p_event_date: parsed.data.eventDate,
+    },
   );
-  return { status: available ? "available" : "taken" };
+
+  if (error) {
+    return { status: "unknown" };
+  }
+  if (data === true) return { status: "available" };
+  if (data === false) return { status: "taken" };
+  return { status: "unknown" };
 }

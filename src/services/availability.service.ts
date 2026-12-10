@@ -5,7 +5,8 @@ import type { Database } from "@/types/database";
 type Supabase = SupabaseClient<Database>;
 
 // Must match the "where status in (...)" part of the database index
-// bookings_one_hold_per_venue_date.
+// bookings_one_hold_per_venue_date and the status list inside
+// public.venue_date_is_available.
 export const HOLDING_STATUSES = [
   "deposit_paid",
   "confirmed",
