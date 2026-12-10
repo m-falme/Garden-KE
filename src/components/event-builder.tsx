@@ -10,6 +10,12 @@ import {
 import { submitBookingRequest } from "@/app/actions/booking";
 import { AvailabilityDateInput } from "@/components/availability-date-input";
 import { RequestConsentLine } from "@/components/legal-consent";
+import {
+  ListingImage,
+  ListingPlaceholder,
+  THUMB_IMAGE_SIZES,
+} from "@/components/listing-image";
+import { SampleListingBadge } from "@/components/sample-listing-badge";
 import { EVENT_TYPES } from "@/lib/event-types";
 import {
   ADDON_CATEGORIES,
@@ -195,13 +201,27 @@ export function EventBuilder({
                       isSelected ? "border-primary bg-secondary" : "bg-background"
                     }`}
                   >
-                    <span className="flex flex-col gap-0.5">
+                    {option.photo !== "none" && (
+                      <span className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-muted">
+                        {option.photo === "placeholder" ? (
+                          <ListingPlaceholder label={`${option.label}. No photo yet.`} />
+                        ) : (
+                          <ListingImage
+                            src={option.photo.src}
+                            alt={option.photo.alt}
+                            sizes={THUMB_IMAGE_SIZES}
+                          />
+                        )}
+                        {option.isSample && (
+                          <SampleListingBadge className="absolute bottom-1.5 left-1.5 z-10 max-w-[calc(100%-0.75rem)] px-2 py-0.5 text-[10px] leading-none" />
+                        )}
+                      </span>
+                    )}
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="flex flex-wrap items-center gap-2 text-sm font-semibold">
                         {option.label}
-                        {option.isSample && (
-                          <span className="rounded-full bg-background px-2 py-0.5 text-xs font-semibold text-foreground">
-                            Sample listing
-                          </span>
+                        {option.isSample && option.photo === "none" && (
+                          <SampleListingBadge />
                         )}
                       </span>
                       <span className="text-[13px] text-muted-foreground">

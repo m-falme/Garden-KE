@@ -24,6 +24,7 @@ async function AuthorizedPanel({ children }: { children: ReactNode }) {
           <nav aria-label="Admin" className="flex gap-4 text-sm font-medium">
             <Link href="/admin">Overview</Link>
             <Link href="/admin/bookings">Bookings</Link>
+            <Link href="/admin/listings">Photos</Link>
           </nav>
         </div>
         <form action={signOutAdmin}>

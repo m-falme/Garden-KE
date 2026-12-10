@@ -9,13 +9,6 @@ export const SPACE_LABELS: Record<SpaceType, string> = {
   courtyard: "Courtyard",
 };
 
-export const PLACEHOLDER_GRADIENTS: Record<SpaceType, string> = {
-  garden: "from-emerald-200 via-emerald-400 to-emerald-700",
-  backyard: "from-teal-200 via-teal-400 to-teal-700",
-  lawn: "from-lime-200 via-lime-400 to-green-700",
-  courtyard: "from-amber-200 via-orange-300 to-amber-700",
-};
-
 export function getTags(venue: PublicVenue): string[] {
   const tags: string[] = [];
   if (!venue.includes_tents && !venue.includes_chairs) tags.push("Space only");

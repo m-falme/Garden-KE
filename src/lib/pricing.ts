@@ -1,3 +1,4 @@
+import { listingPhoto, type ListingPhoto } from "@/lib/listing-images";
 import type { PublicVendor } from "@/lib/queries/vendors";
 import type { PublicVenue } from "@/lib/queries/venues";
 import type { Database } from "@/types/database";
@@ -31,6 +32,7 @@ export type AddonOption = {
   note: string;
   priceKes: number | null;
   isSample: boolean;
+  photo: ListingPhoto | "placeholder" | "none";
 };
 
 export type QuoteLine = {
@@ -66,6 +68,7 @@ export function getAddonOptions(
       note: "Priced by the venue in your final quote.",
       priceKes: null,
       isSample: false,
+      photo: "none",
     });
   }
 
@@ -81,6 +84,9 @@ export function getAddonOptions(
       note: vendor.description,
       priceKes: vendor.client_price_kes,
       isSample: vendor.is_simulated,
+      photo:
+        listingPhoto(vendor.image_url, vendor.image_alt, vendor.name) ??
+        "placeholder",
     });
   }
 
@@ -91,6 +97,7 @@ export function getAddonOptions(
       note: "You arrange this yourself. We note it on your booking.",
       priceKes: 0,
       isSample: false,
+      photo: "none",
     });
   }
 

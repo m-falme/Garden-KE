@@ -5,15 +5,13 @@ import { ArrowLeft, MapPin } from "lucide-react";
 import { EventBuilder } from "@/components/event-builder";
 import { SiteFooter } from "@/components/site-footer";
 import { SampleListingBadge } from "@/components/sample-listing-badge";
+import { VenueGallery } from "@/components/venue-gallery";
 import { hasLivePublicSupabase } from "@/lib/env";
+import { readGallery, venuePhotoList } from "@/lib/listing-images";
 import { allowSampleBookings } from "@/lib/sample-bookings";
 import { getVendorsForArea } from "@/lib/queries/vendors";
 import { getActiveVenueSlugs, getVenueBySlug } from "@/lib/queries/venues";
-import {
-  PLACEHOLDER_GRADIENTS,
-  SPACE_LABELS,
-  getInclusions,
-} from "@/lib/venue-display";
+import { SPACE_LABELS, getInclusions } from "@/lib/venue-display";
 
 type VenuePageProps = PageProps<"/venues/[slug]">;
 
@@ -57,15 +55,23 @@ async function VenueDetails({ params }: { params: VenuePageProps["params"] }) {
   const vendors = await getVendorsForArea(venue.area);
   const sampleBookingsAllowed = allowSampleBookings();
 
+  const photos = venuePhotoList({
+    ...venue,
+    gallery: readGallery(venue.gallery),
+  });
+
   return (
     <main>
-      <div
-        className={`relative h-72 bg-linear-to-br ${PLACEHOLDER_GRADIENTS[venue.space_type]}`}
-      >
+      <div className="relative">
+        <VenueGallery
+          title={venue.title}
+          photos={photos}
+          showSampleBadge={venue.is_simulated}
+        />
         <Link
           href="/"
           aria-label="Back to explore"
-          className="absolute top-4 left-4 flex size-11 items-center justify-center rounded-full bg-background/90 text-foreground"
+          className="absolute top-4 left-4 z-20 flex size-11 items-center justify-center rounded-full bg-background/90 text-foreground"
         >
           <ArrowLeft className="size-5" aria-hidden="true" />
         </Link>
