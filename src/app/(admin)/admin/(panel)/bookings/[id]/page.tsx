@@ -3,8 +3,13 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { z } from "zod";
 import { BookingActions } from "@/components/admin/booking-actions";
+import { MpesaRecheckButton } from "@/components/admin/mpesa-recheck";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { requireAdmin } from "@/lib/auth/admin";
+import { mpesaPaymentsEnabled } from "@/lib/daraja/config";
+import { isCheckoutRequestId } from "@/lib/daraja/phone";
+import { paymentProviderLabel, readLedgerFacts } from "@/lib/guest-pay";
+import type { Json } from "@/types/database";
 import {
   FULFILLMENT_LABELS,
   categoryLabel,
@@ -37,6 +42,21 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+function LedgerFacts({ raw, status }: { raw: Json | null; status: string }) {
+  const facts = readLedgerFacts(raw);
+  const reason = facts.refundRequired
+    ? facts.refundReason
+    : status === "failed" || status === "cancelled"
+      ? facts.failureReason
+      : null;
+  return (
+    <div className="mt-2 flex flex-col gap-1 text-muted-foreground">
+      <p>M-Pesa receipt: {facts.receipt ?? "Not received"}</p>
+      {reason && <p>{reason}</p>}
+    </div>
+  );
+}
+
 function Row({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex justify-between gap-4 border-b py-3 text-sm last:border-b-0">
@@ -60,6 +80,14 @@ export default async function AdminBookingPage({ params }: BookingPageProps) {
   }
 
   const status = effectiveBookingStatus(booking.status, booking.hold_expires_at);
+  const collectsMpesa = mpesaPaymentsEnabled();
+  const paidWithMpesa = booking.payments.some(
+    (payment) =>
+      payment.kind === "deposit" &&
+      payment.status === "succeeded" &&
+      payment.provider === "mpesa_daraja" &&
+      !readLedgerFacts(payment.raw_response).refundRequired,
+  );
   const refundOwed = booking.payments.find(
     (payment) => payment.kind === "refund" && payment.status === "refund_pending",
   );
@@ -71,7 +99,10 @@ export default async function AdminBookingPage({ params }: BookingPageProps) {
           <h1 className="font-heading text-2xl font-bold">
             {booking.reference_code}
           </h1>
-          <StatusBadge status={status} />
+          <StatusBadge
+            status={status}
+            label={status === "deposit_paid" && paidWithMpesa ? "Deposit paid" : undefined}
+          />
         </div>
         <p className="text-sm text-muted-foreground">
           Created {formatDateTime(booking.created_at)}
@@ -84,6 +115,7 @@ export default async function AdminBookingPage({ params }: BookingPageProps) {
         totalClientKes={booking.total_client_kes}
         totalInternalCostKes={booking.total_internal_cost_kes}
         refundPaymentId={refundOwed?.id ?? null}
+        collectsMpesa={collectsMpesa}
       />
 
       <div className="grid gap-8 md:grid-cols-2">
@@ -193,8 +225,9 @@ export default async function AdminBookingPage({ params }: BookingPageProps) {
           />
         </dl>
         <p className="text-sm text-muted-foreground">
-          The balance is paid on the day, outside the app. Deposits recorded
-          here are simulated test payments. M-Pesa is not called.
+          {collectsMpesa
+            ? "The guest pays the 30% deposit from their booking page. The balance is paid on the day, outside the app. A refund row means money is owed. Marking it paid does not send M-Pesa."
+            : "The balance is paid on the day, outside the app. Deposits recorded here are simulated test payments. M-Pesa is not called."}
         </p>
         {booking.payments.length === 0 ? (
           <p className="text-sm text-muted-foreground">No ledger rows yet.</p>
@@ -210,13 +243,21 @@ export default async function AdminBookingPage({ params }: BookingPageProps) {
                   <span>{formatKes(payment.amount_kes)}</span>
                 </p>
                 <p className="mt-1 text-muted-foreground">
-                  {payment.provider === "simulated" ? "Simulated" : payment.provider}
+                  {paymentProviderLabel(payment.provider)}
                   {payment.provider_reference
                     ? ` · ${paymentReferenceLabel(payment.provider_reference)}`
                     : ""}
                   {" · "}
                   {formatDateTime(payment.created_at)}
                 </p>
+                {payment.provider === "mpesa_daraja" && (
+                  <LedgerFacts raw={payment.raw_response} status={payment.status} />
+                )}
+                {payment.provider === "mpesa_daraja" &&
+                  payment.status === "pending" &&
+                  isCheckoutRequestId(payment.provider_reference) && (
+                    <MpesaRecheckButton paymentId={payment.id} />
+                  )}
               </li>
             ))}
           </ul>

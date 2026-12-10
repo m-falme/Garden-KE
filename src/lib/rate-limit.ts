@@ -12,6 +12,11 @@ export const RATE_LIMITS = {
   lookupIp: { scope: "lookup-ip", limit: 20, windowSeconds: 15 * 60 },
   lookupPhone: { scope: "lookup-phone", limit: 5, windowSeconds: 15 * 60 },
   adminLogin: { scope: "admin-login", limit: 10, windowSeconds: 15 * 60 },
+  payDepositBooking: { scope: "pay-booking", limit: 5, windowSeconds: 15 * 60 },
+  payDepositPhone: { scope: "pay-phone", limit: 5, windowSeconds: 15 * 60 },
+  payDepositPoll: { scope: "pay-poll", limit: 40, windowSeconds: 60 },
+  darajaCallback: { scope: "daraja-callback", limit: 60, windowSeconds: 60 },
+  mpesaRecheck: { scope: "mpesa-recheck", limit: 6, windowSeconds: 5 * 60 },
 } as const satisfies Record<string, RateLimitRule>;
 
 export const RATE_LIMIT_MESSAGE =

@@ -3,8 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/admin";
+import { mpesaPaymentsEnabled } from "@/lib/daraja/config";
 import { parseBookingStatus } from "@/lib/booking-status";
+import { enforceRateLimit } from "@/lib/enforce-rate-limit";
+import { RATE_LIMITS } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { recheckDarajaPayment } from "@/services/daraja-db";
 import { advanceBooking, updateQuote } from "@/services/pipeline.service";
 
 export type AdminActionResult =
@@ -26,6 +30,12 @@ export async function advanceBookingAction(
   const status = parseBookingStatus(to);
   if (!z.uuid().safeParse(bookingId).success || !status) {
     return { ok: false, error: "Invalid request." };
+  }
+  if (status === "deposit_paid" && mpesaPaymentsEnabled()) {
+    return {
+      ok: false,
+      error: "The guest pays this deposit from their booking page.",
+    };
   }
 
   const result = await advanceBooking(createAdminClient(), bookingId, status);
@@ -86,4 +96,24 @@ export async function markRefundPaidAction(
 
   revalidatePath("/admin", "layout");
   return { ok: true };
+}
+
+export async function recheckMpesaAction(
+  paymentId: string,
+): Promise<{ ok: true; summary: string } | { ok: false; error: string }> {
+  await requireAdmin();
+  if (!z.uuid().safeParse(paymentId).success) {
+    return { ok: false, error: "Invalid request." };
+  }
+  const limit = await enforceRateLimit(
+    RATE_LIMITS.mpesaRecheck.scope,
+    paymentId,
+    RATE_LIMITS.mpesaRecheck,
+  );
+  if (!limit.ok) return { ok: false, error: limit.error };
+
+  const result = await recheckDarajaPayment(createAdminClient(), paymentId);
+  if (!result.ok) return result;
+  revalidatePath("/admin", "layout");
+  return { ok: true, summary: result.summary };
 }

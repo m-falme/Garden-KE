@@ -5,10 +5,18 @@ import { notFound, redirect } from "next/navigation";
 import { hasBookingAccess } from "@/lib/booking-access";
 import { Check } from "lucide-react";
 import { z } from "zod";
+import { DepositPayPanel } from "@/components/deposit-pay-panel";
 import { SummaryRow } from "@/components/summary-row";
 import { effectiveBookingStatus } from "@/lib/booking-policy";
 import type { BookingStatus } from "@/lib/booking-status";
-import { CLIENT_STATUS_COPY, PROGRESS_STEPS } from "@/lib/client-status";
+import { PROGRESS_STEPS } from "@/lib/client-status";
+import { mpesaPaymentsEnabled } from "@/lib/daraja/config";
+import {
+  depositStepLabel,
+  guestPayPanel,
+  guestStatusCopy,
+  readLedgerFacts,
+} from "@/lib/guest-pay";
 import { balanceDueOnTheDayKes } from "@/lib/deposit";
 import {
   categoryLabel,
@@ -50,7 +58,26 @@ async function Status({ params }: BookingPageProps) {
   }
 
   const status = effectiveBookingStatus(booking.status, booking.hold_expires_at);
-  const copy = CLIENT_STATUS_COPY[status];
+  const mpesaEnabled = mpesaPaymentsEnabled();
+  const succeededDeposit = booking.payments.find(
+    (payment) => payment.kind === "deposit" && payment.status === "succeeded",
+  );
+  const succeededFacts = readLedgerFacts(succeededDeposit?.raw_response);
+  const panel = guestPayPanel({
+    mpesaEnabled,
+    status,
+    holdExpiresAt: booking.hold_expires_at,
+    depositKes: booking.deposit_kes,
+    totalKes: booking.total_client_kes,
+    phone: booking.client_phone,
+    payments: booking.payments,
+  });
+  const copy = guestStatusCopy(status, {
+    mpesaEnabled: mpesaEnabled && (status !== "quoting" || panel.show),
+    mpesaDeposit: succeededDeposit?.provider === "mpesa_daraja",
+    refundRequired: succeededFacts.refundRequired,
+    refundReason: succeededFacts.refundReason,
+  });
   const isInquiry = status === "inquiry";
   const hasVenueChefs = booking.booking_addons.some(
     (addon) => addon.fulfillment_type === "venue_included",
@@ -71,7 +98,20 @@ async function Status({ params }: BookingPageProps) {
         <p className="text-[15px] text-muted-foreground">{copy.message}</p>
       </div>
 
-      {status === "quoting" && booking.deposit_kes !== null && (
+      {panel.show && (
+        <DepositPayPanel
+          bookingId={id}
+          phase={panel.phase}
+          depositKes={panel.depositKes}
+          balanceKes={panel.balanceKes}
+          holdExpiresAt={panel.holdExpiresAt}
+          phone={booking.client_phone}
+          failureReason={panel.failureReason}
+          refundReason={panel.refundReason}
+        />
+      )}
+
+      {status === "quoting" && booking.deposit_kes !== null && !panel.show && (
         <p className="rounded-2xl bg-secondary p-4 text-sm text-secondary-foreground">
           <span className="font-semibold">
             Deposit to hold the date for 24 hours: {formatKes(booking.deposit_kes)}.
@@ -84,7 +124,10 @@ async function Status({ params }: BookingPageProps) {
       )}
 
       {status !== "cancelled" && status !== "expired" && (
-        <ProgressList status={status} />
+        <ProgressList
+          status={status}
+          depositLabel={depositStepLabel(mpesaEnabled)}
+        />
       )}
 
       <dl className="rounded-2xl border bg-card px-4">
@@ -128,7 +171,13 @@ async function Status({ params }: BookingPageProps) {
   );
 }
 
-function ProgressList({ status }: { status: BookingStatus }) {
+function ProgressList({
+  status,
+  depositLabel,
+}: {
+  status: BookingStatus;
+  depositLabel: string;
+}) {
   const currentIndex = PROGRESS_STEPS.findIndex(
     (step) => step.status === status,
   );
@@ -167,7 +216,7 @@ function ProgressList({ status }: { status: BookingStatus }) {
                     : "text-muted-foreground"
               }
             >
-              {step.label}
+              {step.status === "deposit_paid" ? depositLabel : step.label}
             </span>
           </li>
         );

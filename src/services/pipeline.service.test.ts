@@ -59,6 +59,19 @@ describe("buildPipelineMessages", () => {
     expect(messages[0]?.body).toContain("12,600");
   });
 
+  it("tells the client when a real M-Pesa deposit is recorded", () => {
+    const messages = buildPipelineMessages("deposit_paid", context, {
+      depositProvider: "mpesa_daraja",
+      receipt: "NLJ7RT61SV",
+    });
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0]?.body).toMatch(/M-Pesa deposit/i);
+    expect(messages[0]?.body).toContain("NLJ7RT61SV");
+    expect(messages[0]?.body).not.toMatch(/simulated|no M-Pesa charge/i);
+    expect(messages[0]?.body).toMatch(/due on the day/i);
+  });
+
   it("tells the client, venue and each crew member when confirmed", () => {
     const messages = buildPipelineMessages("confirmed", context);
 
