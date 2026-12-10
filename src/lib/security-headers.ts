@@ -56,6 +56,16 @@ export function securityHeaders(options?: { development?: boolean }): {
           value:
             "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
         },
+        // Browsers ignore HSTS on plain http, so local `next dev` omits it.
+        // `next build` runs with NODE_ENV=production and bakes this in.
+        ...(development
+          ? []
+          : [
+              {
+                key: "Strict-Transport-Security",
+                value: "max-age=63072000; includeSubDomains",
+              },
+            ]),
       ],
     },
   ];

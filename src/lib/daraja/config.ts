@@ -6,6 +6,8 @@ type EnvSource = {
 
 export const DARAJA_MAX_AMOUNT_KES = 250_000;
 export const DARAJA_QUERY_MIN_AGE_MS = 120_000;
+/** Minimum gap between Daraja STK Queries for one payment. */
+export const DARAJA_QUERY_INTERVAL_SECONDS = 25;
 
 const SECRET_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
 

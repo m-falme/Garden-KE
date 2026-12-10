@@ -272,12 +272,13 @@ describe("Daraja reconciliation", () => {
     const apply = vi.fn(async () => {});
     const result = await reconcileDarajaPayments({
       listStalePending: async () => [
-        { checkoutRequestId: `${checkout}cancel` },
-        { checkoutRequestId: `${checkout}wait` },
+        { paymentId: "pay-cancel", checkoutRequestId: `${checkout}cancel` },
+        { paymentId: "pay-wait", checkoutRequestId: `${checkout}wait` },
       ],
       listUnfinished: async () => [
         { checkoutRequestId: checkout, event: event({ source: "query", amountKes: null }) },
       ],
+      reserveQuery: async () => true,
       query,
       apply,
     });
