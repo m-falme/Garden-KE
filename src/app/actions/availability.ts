@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { isBookableEventDate } from "@/lib/booking-policy";
 import { enforceIpRateLimit } from "@/lib/enforce-rate-limit";
 import { RATE_LIMITS } from "@/lib/rate-limit";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -20,6 +21,10 @@ export async function checkDateAvailability(
   const parsed = inputSchema.safeParse(input);
   if (!parsed.success) {
     return { status: "unknown" };
+  }
+
+  if (!isBookableEventDate(parsed.data.eventDate)) {
+    return { status: "taken" };
   }
 
   const limit = await enforceIpRateLimit(RATE_LIMITS.availability);

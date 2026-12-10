@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildQuote, getAddonOptions } from "@/lib/pricing";
+import { buildQuote, getAddonOptions, missingRequiredAddon } from "@/lib/pricing";
 import type { PublicVendor } from "@/lib/queries/vendors";
 import type { PublicVenue } from "@/lib/queries/venues";
 
@@ -127,6 +127,17 @@ describe("getAddonOptions", () => {
     );
 
     expect(crew?.isSample).toBe(true);
+  });
+
+  it("requires the venue chefs when catering is required", () => {
+    expect(missingRequiredAddon(kiambu, {})).toMatch(/in-house catering/);
+    expect(
+      missingRequiredAddon(kiambu, { catering: { fulfillment: "bring_your_own" } }),
+    ).toMatch(/in-house catering/);
+    expect(
+      missingRequiredAddon(kiambu, { catering: { fulfillment: "venue_included" } }),
+    ).toBeNull();
+    expect(missingRequiredAddon(karen, {})).toBeNull();
   });
 
   it("offers no bring-your-own option when outside vendors are not allowed", () => {

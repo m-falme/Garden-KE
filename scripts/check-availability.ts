@@ -66,10 +66,21 @@ async function main() {
 
     const bypass = await supabase
       .from("bookings")
-      .update({ status: "deposit_paid" })
+      .update({
+        status: "quoting",
+        hold_expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+        deposit_kes: 1000,
+      })
       .eq("id", second);
     assert.equal(bypass.error?.code, "23505");
     console.log("PASS - the database refuses a second hold, even bypassing the app");
+
+    const jump = await supabase
+      .from("bookings")
+      .update({ status: "confirmed" })
+      .eq("id", second);
+    assert.equal(jump.error?.code, "23514");
+    console.log("PASS - the database rejects an illegal status jump");
 
     assert.equal((await advanceBooking(supabase, first, "cancelled")).ok, true);
     assert.equal((await advanceBooking(supabase, second, "quoting")).ok, true);

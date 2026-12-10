@@ -142,5 +142,251 @@ jobs:
             ) then
               raise exception 'service_role cannot execute consume_rate_limit';
             end if;
+            if not exists (
+              select 1
+              from information_schema.columns
+              where table_schema = 'public'
+                and table_name = 'bookings'
+                and column_name = 'hold_expires_at'
+            ) then
+              raise exception 'hold_expires_at column was not created';
+            end if;
+            if not exists (
+              select 1
+              from pg_enum
+              join pg_type on pg_type.oid = pg_enum.enumtypid
+              join pg_namespace on pg_namespace.oid = pg_type.typnamespace
+              where pg_namespace.nspname = 'public'
+                and pg_type.typname = 'booking_status'
+                and pg_enum.enumlabel = 'expired'
+            ) then
+              raise exception 'expired status was not added';
+            end if;
+            if to_regclass('public.payments') is null then
+              raise exception 'payments table was not created';
+            end if;
+            if to_regclass('public.payments_one_succeeded_deposit_idx') is null then
+              raise exception 'succeeded-deposit index was not created';
+            end if;
+            if not exists (
+              select 1
+              from pg_class
+              where oid = 'public.payments'::regclass
+                and relrowsecurity
+            ) then
+              raise exception 'payments row level security is off';
+            end if;
+            if exists (
+              select 1 from pg_policies
+              where schemaname = 'public' and tablename = 'payments'
+            ) then
+              raise exception 'payments should have no policies';
+            end if;
+            if has_table_privilege('anon', 'public.payments', 'SELECT')
+              or has_table_privilege('anon', 'public.payments', 'INSERT')
+              or has_table_privilege('authenticated', 'public.payments', 'SELECT')
+              or has_table_privilege('authenticated', 'public.payments', 'INSERT')
+            then
+              raise exception 'anon or authenticated can access payments';
+            end if;
+            if not has_table_privilege('service_role', 'public.payments', 'SELECT')
+              or not has_table_privilege('service_role', 'public.payments', 'INSERT')
+              or not has_table_privilege('service_role', 'public.payments', 'UPDATE')
+            then
+              raise exception 'service_role cannot write the payments ledger';
+            end if;
+            if to_regprocedure('public.create_booking_request(uuid, text, text, date, integer, text, integer, integer, jsonb, jsonb)') is null then
+              raise exception 'create_booking_request was not created';
+            end if;
+            if to_regprocedure('public.expire_lapsed_quote_holds()') is null then
+              raise exception 'expire_lapsed_quote_holds was not created';
+            end if;
+            if to_regprocedure('public.cancel_booking(uuid, public.booking_status, boolean, integer, text, public.payment_provider)') is null then
+              raise exception 'cancel_booking was not created';
+            end if;
+            if to_regprocedure('public.booking_date_is_held(public.booking_status, timestamp with time zone)') is null then
+              raise exception 'booking_date_is_held was not created';
+            end if;
+            if has_function_privilege(
+              'anon',
+              'public.create_booking_request(uuid, text, text, date, integer, text, integer, integer, jsonb, jsonb)',
+              'EXECUTE'
+            ) or has_function_privilege(
+              'anon',
+              'public.cancel_booking(uuid, public.booking_status, boolean, integer, text, public.payment_provider)',
+              'EXECUTE'
+            ) or has_function_privilege(
+              'anon',
+              'public.expire_lapsed_quote_holds()',
+              'EXECUTE'
+            ) then
+              raise exception 'anon can execute a booking write function';
+            end if;
+            if not has_function_privilege(
+              'service_role',
+              'public.create_booking_request(uuid, text, text, date, integer, text, integer, integer, jsonb, jsonb)',
+              'EXECUTE'
+            ) or not has_function_privilege(
+              'service_role',
+              'public.expire_lapsed_quote_holds()',
+              'EXECUTE'
+            ) or not has_function_privilege(
+              'service_role',
+              'public.cancel_booking(uuid, public.booking_status, boolean, integer, text, public.payment_provider)',
+              'EXECUTE'
+            ) then
+              raise exception 'service_role cannot execute a booking write function';
+            end if;
+          end $$;
+          SQL
+          psql -h localhost -U postgres -d bustani -v ON_ERROR_STOP=1 <<'SQL'
+          do $$
+          declare
+            v_venue uuid;
+            v_booking jsonb;
+            v_id uuid;
+            v_available boolean;
+            v_expired integer;
+          begin
+            insert into public.venues (
+              title, slug, space_type, area, capacity_max, base_price_kes,
+              in_house_catering, status
+            ) values (
+              'CI Integrity Garden', 'ci-integrity-garden', 'garden', 'Karen',
+              40, 20000, 'required', 'active'
+            )
+            returning id into v_venue;
+
+            begin
+              perform public.create_booking_request(
+                v_venue, 'Test Guest', '+254712345678',
+                (timezone('Africa/Nairobi', now()))::date + 14,
+                10, 'Birthday', 20000, 20000,
+                '[]'::jsonb, '[]'::jsonb
+              );
+              raise exception 'expected CATERING_REQUIRED';
+            exception
+              when others then
+                if sqlerrm is distinct from 'CATERING_REQUIRED' then
+                  raise;
+                end if;
+            end;
+
+            begin
+              perform public.create_booking_request(
+                v_venue, 'Test Guest', '+254712345678',
+                (timezone('Africa/Nairobi', now()))::date,
+                10, 'Birthday', 20000, 20000,
+                '[{"category":"catering","fulfillment_type":"venue_included","vendor_id":null,"client_price_kes":0,"partner_cost_kes":0}]'::jsonb,
+                '[]'::jsonb
+              );
+              raise exception 'expected LEAD_TIME';
+            exception
+              when others then
+                if sqlerrm is distinct from 'LEAD_TIME' then
+                  raise;
+                end if;
+            end;
+
+            v_booking := public.create_booking_request(
+              v_venue, 'Test Guest', '+254712345678',
+              (timezone('Africa/Nairobi', now()))::date + 14,
+              10, 'Birthday', 20000, 20000,
+              '[{"category":"catering","fulfillment_type":"venue_included","vendor_id":null,"client_price_kes":0,"partner_cost_kes":0}]'::jsonb,
+              '[{"recipient_type":"client","channel":"simulated_whatsapp","message_payload":{"to":"+254712345678","body":"Request {{reference}}"}}]'::jsonb
+            );
+            v_id := (v_booking->>'id')::uuid;
+            if not exists (
+              select 1 from public.booking_addons where booking_id = v_id
+            ) then
+              raise exception 'add-on was not saved with the booking';
+            end if;
+            if not exists (
+              select 1 from public.dispatch_logs
+              where booking_id = v_id
+                and message_payload->>'body' like 'Request GRD-%'
+            ) then
+              raise exception 'dispatch log was not saved with the booking';
+            end if;
+
+            begin
+              update public.bookings set status = 'confirmed' where id = v_id;
+              raise exception 'expected ILLEGAL_STATUS';
+            exception
+              when others then
+                if sqlerrm is distinct from 'ILLEGAL_STATUS' then
+                  raise;
+                end if;
+            end;
+
+            update public.bookings
+            set status = 'quoting',
+                hold_expires_at = now() + interval '24 hours',
+                deposit_kes = 6000
+            where id = v_id;
+
+            v_available := public.venue_date_is_available(
+              'ci-integrity-garden',
+              (timezone('Africa/Nairobi', now()))::date + 14
+            );
+            if v_available is distinct from false then
+              raise exception 'active quote hold should block the date';
+            end if;
+
+            v_available := public.venue_date_is_available(
+              'ci-integrity-garden',
+              (timezone('Africa/Nairobi', now()))::date
+            );
+            if v_available is distinct from false then
+              raise exception 'same-day date should be unavailable';
+            end if;
+
+            begin
+              update public.bookings set status = 'deposit_paid' where id = v_id;
+              raise exception 'expected DEPOSIT_REQUIRED';
+            exception
+              when others then
+                if sqlerrm is distinct from 'DEPOSIT_REQUIRED' then
+                  raise;
+                end if;
+            end;
+
+            begin
+              perform public.create_booking_request(
+                v_venue, 'Second Guest', '+254712345679',
+                (timezone('Africa/Nairobi', now()))::date + 14,
+                10, 'Birthday', 20000, 20000,
+                '[{"category":"catering","fulfillment_type":"venue_included","vendor_id":null,"client_price_kes":0,"partner_cost_kes":0}]'::jsonb,
+                '[]'::jsonb
+              );
+              raise exception 'expected DATE_HELD';
+            exception
+              when others then
+                if sqlerrm is distinct from 'DATE_HELD' then
+                  raise;
+                end if;
+            end;
+
+            update public.bookings
+            set hold_expires_at = now() - interval '1 minute'
+            where id = v_id;
+
+            v_available := public.venue_date_is_available(
+              'ci-integrity-garden',
+              (timezone('Africa/Nairobi', now()))::date + 14
+            );
+            if v_available is distinct from true then
+              raise exception 'expired quote hold should free the date before cleanup';
+            end if;
+
+            v_expired := public.expire_lapsed_quote_holds();
+            if v_expired < 1 then
+              raise exception 'cleanup did not expire the lapsed hold';
+            end if;
+            if not exists (
+              select 1 from public.bookings where id = v_id and status = 'expired'
+            ) then
+              raise exception 'booking did not move to expired';
+            end if;
           end $$;
           SQL

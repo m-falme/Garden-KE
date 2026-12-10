@@ -6,11 +6,15 @@ import {
   type BookingStatus,
 } from "@/lib/booking-status";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { expireLapsedQuoteHolds } from "@/services/quote-hold.service";
 
 export default async function AdminDashboardPage() {
   const admin = await requireAdmin();
 
-  const { data, error } = await createAdminClient()
+  const supabase = createAdminClient();
+  await expireLapsedQuoteHolds(supabase);
+
+  const { data, error } = await supabase
     .from("bookings")
     .select("status");
 
@@ -24,6 +28,7 @@ export default async function AdminDashboardPage() {
     deposit_paid: 0,
     confirmed: 0,
     cancelled: 0,
+    expired: 0,
   };
   for (const row of data) {
     counts[row.status] += 1;
@@ -35,7 +40,7 @@ export default async function AdminDashboardPage() {
         <h1 className="font-heading text-2xl font-bold">Overview</h1>
         <p className="text-sm text-muted-foreground">Signed in as {admin.email}</p>
       </div>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {BOOKING_STATUSES.map((status) => (
           <Link
             key={status}

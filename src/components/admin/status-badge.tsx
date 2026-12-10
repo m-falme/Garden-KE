@@ -6,6 +6,7 @@ const BADGE_STYLES: Record<BookingStatus, string> = {
   deposit_paid: "bg-sky-100 text-sky-900",
   confirmed: "bg-secondary text-secondary-foreground",
   cancelled: "bg-destructive/10 text-destructive",
+  expired: "bg-muted text-muted-foreground",
 };
 
 export function StatusBadge({ status }: { status: BookingStatus }) {

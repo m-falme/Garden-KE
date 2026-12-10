@@ -23,14 +23,15 @@ export const HOW_IT_WORKS: readonly HowItWorksStep[] = [
     },
     {
         title: "Hold your date",
-        description: "We'll contact you about a deposit to hold the date.",
+        description:
+            "A 30% deposit holds the date for 24 hours. We'll contact you to arrange it. The rest is due on the day.",
     },
 ];
 
 export const FAQS: readonly Faq[] = [
     {
         question: "How much is the deposit?",
-        answer: "The deposit is 30% of the total, rounded up to the nearest KES 100. Your quote shows the exact amount. We'll contact you to arrange it. The app does not charge M-Pesa.",
+        answer: "The deposit is 30% of the total, rounded up to the nearest KES 100. It holds the date for 24 hours. The rest is due on the day and is not collected in the app. We'll contact you to arrange the deposit. The app does not charge M-Pesa.",
     },
     {
         question: "Do I deal with the venue owner directly?",
@@ -42,7 +43,7 @@ export const FAQS: readonly Faq[] = [
     },
     {
         question: "What if I cancel?",
-        answer: "Contact us with your booking reference and we will help from there. Please try not to cancel at the last minute.", 
+        answer: "If you cancel 7 or more days before the event, a recorded deposit is refunded in full. Closer than that, the deposit is kept. Contact us with your booking reference. The balance due on the day is not collected in the app.", 
     },
     {
         question: "Where are my saved spaces kept?",

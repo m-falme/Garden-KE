@@ -13,6 +13,8 @@ import {
   formatEventDate,
   paymentReferenceLabel,
 } from "@/lib/format";
+import { effectiveBookingStatus } from "@/lib/booking-policy";
+import { balanceDueOnTheDayKes } from "@/lib/deposit";
 import { formatKes } from "@/lib/pricing";
 import { getBookingDetail, parsePayload } from "@/lib/queries/admin-bookings";
 
@@ -57,6 +59,11 @@ export default async function AdminBookingPage({ params }: BookingPageProps) {
     notFound();
   }
 
+  const status = effectiveBookingStatus(booking.status, booking.hold_expires_at);
+  const refundOwed = booking.payments.find(
+    (payment) => payment.kind === "refund" && payment.status === "refund_pending",
+  );
+
   return (
     <main className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
@@ -64,7 +71,7 @@ export default async function AdminBookingPage({ params }: BookingPageProps) {
           <h1 className="font-heading text-2xl font-bold">
             {booking.reference_code}
           </h1>
-          <StatusBadge status={booking.status} />
+          <StatusBadge status={status} />
         </div>
         <p className="text-sm text-muted-foreground">
           Created {formatDateTime(booking.created_at)}
@@ -73,9 +80,10 @@ export default async function AdminBookingPage({ params }: BookingPageProps) {
 
       <BookingActions
         bookingId={booking.id}
-        status={booking.status}
+        status={status}
         totalClientKes={booking.total_client_kes}
         totalInternalCostKes={booking.total_internal_cost_kes}
+        refundPaymentId={refundOwed?.id ?? null}
       />
 
       <div className="grid gap-8 md:grid-cols-2">
@@ -156,7 +164,7 @@ export default async function AdminBookingPage({ params }: BookingPageProps) {
             value={formatKes(booking.estimated_margin_kes ?? 0)}
           />
           <Row
-            label="Deposit"
+            label="Deposit (30%)"
             value={
               booking.deposit_kes === null
                 ? "Not requested"
@@ -164,10 +172,55 @@ export default async function AdminBookingPage({ params }: BookingPageProps) {
             }
           />
           <Row
+            label="Due on the day"
+            value={
+              booking.deposit_kes === null
+                ? "Set when the quote is sent"
+                : formatKes(
+                    balanceDueOnTheDayKes(
+                      booking.total_client_kes,
+                      booking.deposit_kes,
+                    ),
+                  )
+            }
+          />
+          {status === "quoting" && booking.hold_expires_at && (
+            <Row label="Hold until" value={formatDateTime(booking.hold_expires_at)} />
+          )}
+          <Row
             label="Payment reference"
             value={paymentReferenceLabel(booking.payment_reference)}
           />
         </dl>
+        <p className="text-sm text-muted-foreground">
+          The balance is paid on the day, outside the app. Deposits recorded
+          here are simulated test payments. M-Pesa is not called.
+        </p>
+        {booking.payments.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No ledger rows yet.</p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {booking.payments.map((payment) => (
+              <li key={payment.id} className="rounded-2xl border bg-card p-4 text-sm">
+                <p className="flex flex-wrap justify-between gap-2 font-semibold">
+                  <span>
+                    {payment.kind === "deposit" ? "Deposit" : "Refund"} ·{" "}
+                    {payment.status.replaceAll("_", " ")}
+                  </span>
+                  <span>{formatKes(payment.amount_kes)}</span>
+                </p>
+                <p className="mt-1 text-muted-foreground">
+                  {payment.provider === "simulated" ? "Simulated" : payment.provider}
+                  {payment.provider_reference
+                    ? ` · ${paymentReferenceLabel(payment.provider_reference)}`
+                    : ""}
+                  {" · "}
+                  {formatDateTime(payment.created_at)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
       </Section>
 
       <Section title="Message log">

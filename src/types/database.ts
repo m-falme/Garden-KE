@@ -72,6 +72,7 @@ export type Database = {
           event_date: string
           event_type: string
           guest_count: number
+          hold_expires_at: string | null
           id: string
           payment_reference: string | null
           reference_code: string
@@ -90,6 +91,7 @@ export type Database = {
           event_date: string
           event_type: string
           guest_count: number
+          hold_expires_at?: string | null
           id?: string
           payment_reference?: string | null
           reference_code?: string
@@ -108,6 +110,7 @@ export type Database = {
           event_date?: string
           event_type?: string
           guest_count?: number
+          hold_expires_at?: string | null
           id?: string
           payment_reference?: string | null
           reference_code?: string
@@ -155,6 +158,56 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "dispatch_logs_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          amount_kes: number
+          booking_id: string
+          created_at: string
+          id: string
+          idempotency_key: string
+          kind: Database["public"]["Enums"]["payment_kind"]
+          provider: Database["public"]["Enums"]["payment_provider"]
+          provider_reference: string | null
+          raw_response: Json | null
+          status: Database["public"]["Enums"]["payment_status"]
+          updated_at: string
+        }
+        Insert: {
+          amount_kes: number
+          booking_id: string
+          created_at?: string
+          id?: string
+          idempotency_key: string
+          kind: Database["public"]["Enums"]["payment_kind"]
+          provider: Database["public"]["Enums"]["payment_provider"]
+          provider_reference?: string | null
+          raw_response?: Json | null
+          status: Database["public"]["Enums"]["payment_status"]
+          updated_at?: string
+        }
+        Update: {
+          amount_kes?: number
+          booking_id?: string
+          created_at?: string
+          id?: string
+          idempotency_key?: string
+          kind?: Database["public"]["Enums"]["payment_kind"]
+          provider?: Database["public"]["Enums"]["payment_provider"]
+          provider_reference?: string | null
+          raw_response?: Json | null
+          status?: Database["public"]["Enums"]["payment_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_booking_id_fkey"
             columns: ["booking_id"]
             isOneToOne: false
             referencedRelation: "bookings"
@@ -278,6 +331,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      cancel_booking: {
+        Args: {
+          p_booking_id: string
+          p_from_status: Database["public"]["Enums"]["booking_status"]
+          p_provider: Database["public"]["Enums"]["payment_provider"]
+          p_record_refund: boolean
+          p_refund_amount_kes: number
+          p_refund_idempotency_key: string
+        }
+        Returns: boolean
+      }
       consume_rate_limit: {
         Args: {
           p_key: string
@@ -285,6 +349,25 @@ export type Database = {
           p_window_seconds: number
         }
         Returns: boolean
+      }
+      create_booking_request: {
+        Args: {
+          p_addons: Json
+          p_client_name: string
+          p_client_phone: string
+          p_event_date: string
+          p_event_type: string
+          p_guest_count: number
+          p_messages: Json
+          p_total_client_kes: number
+          p_total_internal_cost_kes: number
+          p_venue_id: string
+        }
+        Returns: Json
+      }
+      expire_lapsed_quote_holds: {
+        Args: Record<string, never>
+        Returns: number
       }
       venue_date_is_available: {
         Args: {
@@ -301,6 +384,16 @@ export type Database = {
         | "deposit_paid"
         | "confirmed"
         | "cancelled"
+        | "expired"
+      payment_kind: "deposit" | "refund"
+      payment_provider: "simulated" | "mpesa_daraja"
+      payment_status:
+        | "pending"
+        | "succeeded"
+        | "failed"
+        | "cancelled"
+        | "refund_pending"
+        | "refunded"
       catering_mode: "none" | "optional" | "required"
       dispatch_channel: "simulated_whatsapp" | "simulated_sms"
       fulfillment_type: "venue_included" | "platform_vendor" | "bring_your_own"
@@ -441,6 +534,17 @@ export const Constants = {
         "deposit_paid",
         "confirmed",
         "cancelled",
+        "expired",
+      ],
+      payment_kind: ["deposit", "refund"],
+      payment_provider: ["simulated", "mpesa_daraja"],
+      payment_status: [
+        "pending",
+        "succeeded",
+        "failed",
+        "cancelled",
+        "refund_pending",
+        "refunded",
       ],
       catering_mode: ["none", "optional", "required"],
       dispatch_channel: ["simulated_whatsapp", "simulated_sms"],

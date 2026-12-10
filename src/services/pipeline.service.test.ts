@@ -46,6 +46,8 @@ describe("buildPipelineMessages", () => {
     expect(messages[0]?.to).toBe("+254712345678");
     expect(messages[0]?.body).toContain("42,000");
     expect(messages[0]?.body).toContain("12,600");
+    expect(messages[0]?.body).toContain("24 hours");
+    expect(messages[0]?.body).toMatch(/due on the day/i);
   });
 
   it("only tells the client when a test deposit is recorded", () => {
