@@ -643,6 +643,11 @@ export async function recheckDarajaPayment(
       summary: "M-Pesa took the payment, but the date was not confirmed. A refund is owed.",
     };
   }
-  if (decision.type === "fail") return { ok: true, summary: decision.reason };
+  if (decision.type === "fail") {
+    return {
+      ok: true,
+      summary: `${decision.reason} M-Pesa result code ${queried.resultCode}.`,
+    };
+  }
   return { ok: true, summary: "This payment is already settled." };
 }

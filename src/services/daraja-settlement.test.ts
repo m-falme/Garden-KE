@@ -144,14 +144,49 @@ describe("Daraja settlement", () => {
     expect(decision).toEqual({ type: "refund", reason: DATE_UNAVAILABLE_REASON });
   });
 
-  it("marks a cancelled prompt and an insufficient-funds prompt as failed", () => {
+  it("keeps cancel and timeout distinct and hides account details from the customer", async () => {
     expect(decideDarajaSettlement(decideInput({ event: event({ resultCode: 1032, amountKes: null, receipt: null }) }))).toEqual({
       type: "fail",
       status: "cancelled",
-      reason: failureForCode(1032).reason,
+      reason: "The M-Pesa request was cancelled.",
     });
-    expect(failureForCode(1).reason).toMatch(/balance/i);
-    expect(failureForCode(1037).reason).toMatch(/timed out/i);
+    expect(failureForCode(1037)).toEqual({
+      status: "failed",
+      reason: "The M-Pesa prompt timed out.",
+    });
+    for (const code of [1, 1001, 1019, 2001, 9999]) {
+      const failure = failureForCode(code);
+      expect(failure.status).toBe("failed");
+      expect(failure.reason).toBe("Your M-Pesa payment didn't go through.");
+      expect(failure.reason).not.toMatch(/balance|pin|phone/i);
+    }
+
+    let stored: Record<string, unknown> | null = null;
+    const writer = fakeWriter();
+    writer.updateIfPending = async (patch) => {
+      stored = patch.raw;
+      return true;
+    };
+    const decision = await applyDarajaOutcome(
+      decideInput({
+        event: event({
+          resultCode: 1,
+          resultDesc: "The balance is insufficient for the transaction.",
+          amountKes: null,
+          receipt: null,
+        }),
+      }),
+      writer,
+    );
+    expect(decision).toEqual({
+      type: "fail",
+      status: "failed",
+      reason: "Your M-Pesa payment didn't go through.",
+    });
+    expect(stored).toMatchObject({
+      resultCode: 1,
+      failureReason: "Your M-Pesa payment didn't go through.",
+    });
   });
 
   it("retries confirmation when the payment succeeded but the booking is still quoting", async () => {
