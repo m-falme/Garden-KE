@@ -17,6 +17,9 @@ const karen: PublicVenue = {
   in_house_catering: "optional",
   allows_outside_vendors: true,
   images: [],
+  cover_image_url: null,
+  cover_image_alt: null,
+  gallery: [],
   is_simulated: false,
 };
 
@@ -38,6 +41,8 @@ const vendors: PublicVendor[] = [
     area_coverage: ["Karen", "Kiambu Road"],
     client_price_kes: 6000,
     portfolio_images: [],
+    image_url: null,
+    image_alt: null,
     is_simulated: false,
   },
   {
@@ -48,6 +53,8 @@ const vendors: PublicVendor[] = [
     area_coverage: ["Karen", "Kiambu Road"],
     client_price_kes: 28000,
     portfolio_images: [],
+    image_url: null,
+    image_alt: null,
     is_simulated: false,
   },
   {
@@ -58,6 +65,8 @@ const vendors: PublicVendor[] = [
     area_coverage: ["Karen", "Kiambu Road"],
     client_price_kes: 10000,
     portfolio_images: [],
+    image_url: null,
+    image_alt: null,
     is_simulated: false,
   },
 ];

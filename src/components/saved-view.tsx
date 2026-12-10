@@ -30,8 +30,8 @@ export function SavedView({ venues }: { venues: PublicVenue[] }) {
 
     return (
         <div className="mt-5 flex flex-col gap-5">
-            {visible.map((venue) => (
-                <VenueCard key ={venue.id} venue={venue} />
+            {visible.map((venue, index) => (
+                <VenueCard key={venue.id} venue={venue} preload={index === 0} />
             ))}
         </div>
     );

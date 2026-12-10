@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { sampleVendorPhotos, sampleVenuePhotos } from "./sample-photos";
 import type { Database } from "../types/database";
 
 type VenueInsert = Database["public"]["Tables"]["venues"]["Insert"];
@@ -212,6 +213,25 @@ const vendors: VendorInsert[] = [
     is_simulated: true,
   },
 ];
+
+for (const venue of venues) {
+  const photos = sampleVenuePhotos.find((item) => item.slug === venue.slug);
+  if (!photos) {
+    throw new Error(`Missing sample photos for ${venue.slug}`);
+  }
+  venue.cover_image_url = photos.cover_image_url;
+  venue.cover_image_alt = photos.cover_image_alt;
+  venue.gallery = photos.gallery;
+}
+
+for (const vendor of vendors) {
+  const photos = sampleVendorPhotos.find((item) => item.id === vendor.id);
+  if (!photos) {
+    throw new Error(`Missing sample photos for ${vendor.name}`);
+  }
+  vendor.image_url = photos.image_url;
+  vendor.image_alt = photos.image_alt;
+}
 
 async function main() {
   const venuesResult = await supabase

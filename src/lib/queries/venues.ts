@@ -2,7 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 
 const VENUE_COLUMNS =
-  "id, slug, title, description, space_type, area, capacity_max, base_price_kes, includes_tents, includes_chairs, in_house_catering, allows_outside_vendors, images, is_simulated" as const;
+  "id, slug, title, description, space_type, area, capacity_max, base_price_kes, includes_tents, includes_chairs, in_house_catering, allows_outside_vendors, images, cover_image_url, cover_image_alt, gallery, is_simulated" as const;
 
 export async function getActiveVenues() {
   "use cache";
@@ -18,7 +18,7 @@ export async function getActiveVenues() {
   if (error) {
     throw new Error(`Failed to load venues: ${error.message}`);
   }
-  return data;
+  return data ?? [];
 }
 
 export type PublicVenue = Awaited<ReturnType<typeof getActiveVenues>>[number];
@@ -54,6 +54,6 @@ export async function getVenueBySlug(slug: string) {
 
   if (error) {
     throw new Error(`Failed to load venue: ${error.message}`);
-  } 
+  }
   return data;
 }

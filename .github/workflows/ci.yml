@@ -237,6 +237,71 @@ jobs:
             ) then
               raise exception 'service_role cannot execute a booking write function';
             end if;
+            if not exists (
+              select 1 from information_schema.columns
+              where table_schema = 'public' and table_name = 'venues'
+                and column_name = 'cover_image_url' and is_nullable = 'YES'
+            ) or not exists (
+              select 1 from information_schema.columns
+              where table_schema = 'public' and table_name = 'venues'
+                and column_name = 'cover_image_alt' and is_nullable = 'YES'
+            ) or not exists (
+              select 1 from information_schema.columns
+              where table_schema = 'public' and table_name = 'venues'
+                and column_name = 'gallery' and data_type = 'jsonb'
+            ) then
+              raise exception 'venue photo columns were not created';
+            end if;
+            if not exists (
+              select 1 from information_schema.columns
+              where table_schema = 'public' and table_name = 'vendors'
+                and column_name = 'image_url' and is_nullable = 'YES'
+            ) or not exists (
+              select 1 from information_schema.columns
+              where table_schema = 'public' and table_name = 'vendors'
+                and column_name = 'image_alt' and is_nullable = 'YES'
+            ) then
+              raise exception 'vendor photo columns were not created';
+            end if;
+            if not has_column_privilege('anon', 'public.venues', 'cover_image_url', 'SELECT')
+              or not has_column_privilege('anon', 'public.venues', 'cover_image_alt', 'SELECT')
+              or not has_column_privilege('anon', 'public.venues', 'gallery', 'SELECT')
+              or not has_column_privilege('authenticated', 'public.venues', 'cover_image_url', 'SELECT')
+              or not has_column_privilege('anon', 'public.vendors', 'image_url', 'SELECT')
+              or not has_column_privilege('anon', 'public.vendors', 'image_alt', 'SELECT')
+              or not has_column_privilege('authenticated', 'public.vendors', 'image_url', 'SELECT')
+            then
+              raise exception 'public roles cannot read listing photos';
+            end if;
+            if has_column_privilege('anon', 'public.venues', 'owner_private_phone', 'SELECT')
+              or has_column_privilege('anon', 'public.vendors', 'private_phone', 'SELECT')
+            then
+              raise exception 'public roles can read a private phone';
+            end if;
+            if has_function_privilege('anon', 'public.venue_gallery_is_valid(jsonb)', 'EXECUTE')
+              or has_function_privilege('authenticated', 'public.venue_gallery_is_valid(jsonb)', 'EXECUTE')
+            then
+              raise exception 'public roles can execute venue_gallery_is_valid';
+            end if;
+            if not has_function_privilege('service_role', 'public.venue_gallery_is_valid(jsonb)', 'EXECUTE')
+            then
+              raise exception 'service_role cannot execute venue_gallery_is_valid';
+            end if;
+          end $$;
+          SQL
+          psql -h localhost -U postgres -d bustani -v ON_ERROR_STOP=1 <<'SQL'
+          do $$
+          begin
+            insert into public.venues (
+              title, slug, space_type, area, capacity_max, base_price_kes, status, gallery
+            ) values (
+              'Bad Gallery', 'bad-gallery', 'garden', 'Karen', 10, 1000, 'draft',
+              '[{"url": ""}]'::jsonb
+            );
+            raise exception 'expected gallery check';
+          exception
+            when check_violation then
+              null;
           end $$;
           SQL
           psql -h localhost -U postgres -d bustani -v ON_ERROR_STOP=1 <<'SQL'

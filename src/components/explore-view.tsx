@@ -62,8 +62,8 @@ export function ExploreView({
         )}
 
       <div className="mt-3 flex flex-col gap-5">
-        {visible.map((venue) => (
-          <VenueCard key={venue.id} venue={venue} />
+        {visible.map((venue, index) => (
+          <VenueCard key={venue.id} venue={venue} preload={index === 0} />
         ))}
       </div>
     </>

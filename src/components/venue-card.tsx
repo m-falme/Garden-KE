@@ -1,28 +1,50 @@
 import Link from "next/link";
+import {
+  CARD_IMAGE_SIZES,
+  ListingImage,
+  ListingPlaceholder,
+} from "@/components/listing-image";
 import { SampleListingBadge } from "@/components/sample-listing-badge";
 import { SaveButton } from "@/components/save-button";
+import { listingPhoto } from "@/lib/listing-images";
 import type { PublicVenue } from "@/lib/queries/venues";
-import {
-  PLACEHOLDER_GRADIENTS,
-  SPACE_LABELS,
-  getTags,
-} from "@/lib/venue-display";
+import { SPACE_LABELS, getTags } from "@/lib/venue-display";
 
-export function VenueCard({ venue }: { venue: PublicVenue }) {
+export function VenueCard({
+  venue,
+  preload = false,
+}: {
+  venue: PublicVenue;
+  preload?: boolean;
+}) {
+  const photo = listingPhoto(
+    venue.cover_image_url,
+    venue.cover_image_alt,
+    `${venue.title} in ${venue.area}`,
+  );
+
   return (
     <div className="relative">
       <Link
         href={`/venues/${venue.slug}`}
         className="block overflow-hidden rounded-3xl border bg-card text-card-foreground"
       >
-        <div
-          className={`relative h-44 bg-linear-to-br ${PLACEHOLDER_GRADIENTS[venue.space_type]}`}
-        >
-          <span className="absolute left-3 top-3 rounded-full bg-background px-3 py-1 text-xs font-semibold text-primary">
+        <div className="relative aspect-[3/2] overflow-hidden bg-muted">
+          {photo ? (
+            <ListingImage
+              src={photo.src}
+              alt={photo.alt}
+              sizes={CARD_IMAGE_SIZES}
+              preload={preload}
+            />
+          ) : (
+            <ListingPlaceholder label={`${venue.title}. No photo yet.`} />
+          )}
+          <span className="absolute left-3 top-3 z-10 rounded-full bg-background px-3 py-1 text-xs font-semibold text-primary">
             {SPACE_LABELS[venue.space_type]}
           </span>
           {venue.is_simulated && (
-            <SampleListingBadge className="absolute bottom-3 left-3" />
+            <SampleListingBadge className="absolute bottom-3 left-3 z-10" />
           )}
         </div>
         <div className="flex flex-col gap-2.5 p-4">
@@ -58,7 +80,7 @@ export function VenueCard({ venue }: { venue: PublicVenue }) {
       <SaveButton
         slug={venue.slug}
         title={venue.title}
-        className="absolute right-3 top-3"
+        className="absolute right-3 top-3 z-10"
       />
     </div>
   );

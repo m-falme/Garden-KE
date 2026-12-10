@@ -223,6 +223,8 @@ export type Database = {
           created_at: string
           description: string
           id: string
+          image_alt: string | null
+          image_url: string | null
           is_simulated: boolean
           name: string
           partner_cost_kes: number
@@ -238,6 +240,8 @@ export type Database = {
           created_at?: string
           description?: string
           id?: string
+          image_alt?: string | null
+          image_url?: string | null
           is_simulated?: boolean
           name: string
           partner_cost_kes: number
@@ -253,6 +257,8 @@ export type Database = {
           created_at?: string
           description?: string
           id?: string
+          image_alt?: string | null
+          image_url?: string | null
           is_simulated?: boolean
           name?: string
           partner_cost_kes?: number
@@ -269,8 +275,11 @@ export type Database = {
           area: string
           base_price_kes: number
           capacity_max: number
+          cover_image_alt: string | null
+          cover_image_url: string | null
           created_at: string
           description: string
+          gallery: Json
           id: string
           images: string[]
           in_house_catering: Database["public"]["Enums"]["catering_mode"]
@@ -289,8 +298,11 @@ export type Database = {
           area: string
           base_price_kes: number
           capacity_max: number
+          cover_image_alt?: string | null
+          cover_image_url?: string | null
           created_at?: string
           description?: string
+          gallery?: Json
           id?: string
           images?: string[]
           in_house_catering?: Database["public"]["Enums"]["catering_mode"]
@@ -309,8 +321,11 @@ export type Database = {
           area?: string
           base_price_kes?: number
           capacity_max?: number
+          cover_image_alt?: string | null
+          cover_image_url?: string | null
           created_at?: string
           description?: string
+          gallery?: Json
           id?: string
           images?: string[]
           in_house_catering?: Database["public"]["Enums"]["catering_mode"]
