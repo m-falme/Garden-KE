@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { BottomNav } from "@/components/bottom-nav";
+import { SiteFooter } from "@/components/site-footer";
 
 function BottomNavPlaceholder() {
   return (
@@ -13,7 +14,10 @@ function BottomNavPlaceholder() {
 export default function BrowseLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <div className="pb-24">{children}</div>
+      <div className="pb-24">
+        {children}
+        <SiteFooter />
+      </div>
       <Suspense fallback={<BottomNavPlaceholder />}>
         <BottomNav />
       </Suspense>

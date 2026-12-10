@@ -32,6 +32,8 @@ Node.js 20.9 or later. Continuous integration runs on Node.js 26.
 
    The secret is a long random URL-safe token in the path because Safaricom does not sign callbacks. `CRON_SECRET` protects `GET /api/payments/daraja/reconcile`. No new SQL migration is required for M-Pesa: receipts and failure reasons are stored on the existing `payments.raw_response` column.
 
+   The legal pages also read four business details: `LEGAL_ENTITY_NAME`, `LEGAL_CONTACT_EMAIL`, `LEGAL_PHYSICAL_ADDRESS`, and `LEGAL_DATA_PROTECTION_CONTACT`. Leave them blank locally and `/terms`, `/privacy`, and `/refunds` show a visible placeholder. Set them before a production launch. A production server refuses to render those pages while any of them is empty.
+
 3. Apply the SQL files in `supabase/migrations` to that database, in filename order. The latest files are `20261210183000_booking_status_expired.sql` and `20261210183100_booking_integrity_and_ledger.sql`. Run the expired-status file first and let it finish before the ledger file, because Postgres cannot use a new enum value in the same transaction that adds it. With the Supabase CLI linked to the project, `supabase db push` does this. The files expect the standard Supabase roles (`anon`, `authenticated`, and `service_role`). Until the security migration is applied, creating a booking, looking one up, and signing in to admin ask the visitor to try again shortly, and date checks stay unknown. Until the ledger migration is applied, new requests, quotes, and deposits fail when they call the new database functions.
 
 4. Load the sample venues and vendors:
@@ -80,6 +82,14 @@ With `PAYMENT_PROVIDER=mpesa_daraja`, a guest with the booking-access cookie can
 To try the sandbox after the app is deployed on public https: set `DARAJA_ENV=sandbox`, the sandbox consumer key and secret, shortcode `174379`, the published sandbox passkey, the callback base URL, the callback secret, and `CRON_SECRET`. Set `PAYMENT_PROVIDER=mpesa_daraja`. Safaricom must be able to reach the callback URL above. Use Safaricom's sandbox test number `254708374149` (test-only). `npm run daraja:smoke` sends one prompt from this machine and does not run in CI.
 
 M-Pesa B2C refunds are not sent. Marking a refund paid only updates the ledger. Going live means a Daraja production app, a real shortcode and passkey, `DARAJA_ENV=production`, the production callback URL registered with Safaricom, and `PAYMENT_PROVIDER=mpesa_daraja`. Leave the sandbox shortcode and passkey behind.
+
+## Legal pages
+
+`/terms`, `/privacy`, and `/refunds` state the booking rules the app already enforces: the 24-hour quote hold, the 30% deposit rounded up to the nearest KES 100, the balance paid on the event day, the 7-day Nairobi cancellation cutoff, and the ban on same-day and sample-listing bookings. The privacy page names Supabase hosting in `eu-west-1` (European Union, Ireland). That region is a constant in `src/lib/legal.ts`. Change it if the project is not in that region. The last-updated date is `LEGAL_LAST_UPDATED` in the same file.
+
+These pages are templates for the owner to review. They are not legal advice. Have a Kenyan advocate read them before launch.
+
+When `PAYMENT_PROVIDER=mpesa_daraja`, the deposit is paid in the app by Lipa Na M-Pesa Online (an STK push). The booking page shows a pay button, and the line next to it links to the terms and the refund policy. When the provider is `simulated`, that button is hidden, the team arranges the deposit, and the app does not charge the phone. The terms say both.
 
 ## What is still simulated
 

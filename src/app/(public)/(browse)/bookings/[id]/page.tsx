@@ -6,6 +6,7 @@ import { hasBookingAccess } from "@/lib/booking-access";
 import { Check } from "lucide-react";
 import { z } from "zod";
 import { DepositPayPanel } from "@/components/deposit-pay-panel";
+import { DepositConsentLine } from "@/components/legal-consent";
 import { SummaryRow } from "@/components/summary-row";
 import { effectiveBookingStatus } from "@/lib/booking-policy";
 import type { BookingStatus } from "@/lib/booking-status";
@@ -112,15 +113,18 @@ async function Status({ params }: BookingPageProps) {
       )}
 
       {status === "quoting" && booking.deposit_kes !== null && !panel.show && (
-        <p className="rounded-2xl bg-secondary p-4 text-sm text-secondary-foreground">
-          <span className="font-semibold">
-            Deposit to hold the date for 24 hours: {formatKes(booking.deposit_kes)}.
-          </span>{" "}
-          Due on the day:{" "}
-          {formatKes(balanceDueOnTheDayKes(booking.total_client_kes, booking.deposit_kes))}
-          . We&apos;ll contact you to arrange the deposit. Nothing is charged in
-          the app.
-        </p>
+        <div className="flex flex-col gap-3 rounded-2xl bg-secondary p-4 text-sm text-secondary-foreground">
+          <p>
+            <span className="font-semibold">
+              Deposit to hold the date for 24 hours: {formatKes(booking.deposit_kes)}.
+            </span>{" "}
+            Due on the day:{" "}
+            {formatKes(balanceDueOnTheDayKes(booking.total_client_kes, booking.deposit_kes))}
+            . We&apos;ll contact you to arrange the deposit. Nothing is charged in
+            the app.
+          </p>
+          <DepositConsentLine />
+        </div>
       )}
 
       {status !== "cancelled" && status !== "expired" && (

@@ -9,6 +9,7 @@ import {
 } from "react";
 import { submitBookingRequest } from "@/app/actions/booking";
 import { AvailabilityDateInput } from "@/components/availability-date-input";
+import { RequestConsentLine } from "@/components/legal-consent";
 import { EVENT_TYPES } from "@/lib/event-types";
 import {
   ADDON_CATEGORIES,
@@ -305,25 +306,28 @@ export function EventBuilder({
         </form>
       </section>
 
-      <div className="sticky bottom-0 -mx-5 flex items-center justify-between gap-4 border-t bg-card px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <div className="flex flex-col">
-          <span className="text-xs text-muted-foreground">
-            {quote.hasSeparatelyPricedItems
-              ? "Estimated total, venue chefs extra"
-              : "Estimated total"}
-          </span>
-          <span className="font-heading text-[22px] font-bold">
-            {formatKes(quote.totalKes)}
-          </span>
+      <div className="sticky bottom-0 -mx-5 flex flex-col gap-2 border-t bg-card px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <RequestConsentLine />
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col">
+            <span className="text-xs text-muted-foreground">
+              {quote.hasSeparatelyPricedItems
+                ? "Estimated total, venue chefs extra"
+                : "Estimated total"}
+            </span>
+            <span className="font-heading text-[22px] font-bold">
+              {formatKes(quote.totalKes)}
+            </span>
+          </div>
+          <button
+            type="submit"
+            form="request-form"
+            disabled={isPending}
+            className="h-13 shrink-0 rounded-full bg-primary px-7 text-base font-semibold text-primary-foreground disabled:opacity-60"
+          >
+            {isPending ? "Sending..." : "Request quote"}
+          </button>
         </div>
-        <button
-          type="submit"
-          form="request-form"
-          disabled={isPending}
-          className="h-13 shrink-0 rounded-full bg-primary px-7 text-base font-semibold text-primary-foreground disabled:opacity-60"
-        >
-          {isPending ? "Sending..." : "Request quote"}
-        </button>
       </div>
     </>
   );
