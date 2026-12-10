@@ -17,6 +17,7 @@ import {
   formatKes,
   getAddonOptions,
   isSameChoice,
+  missingRequiredAddon,
   type AddonCategory,
   type AddonChoice,
   type Selection,
@@ -116,6 +117,12 @@ export function EventBuilder({
       selection,
     };
 
+    const missingAddon = missingRequiredAddon(venue, selection);
+    if (missingAddon) {
+      setErrors({ message: missingAddon, fields: {} });
+      return;
+    }
+
     setErrors(NO_ERRORS);
 
     startTransition(async () => {
@@ -160,6 +167,11 @@ export function EventBuilder({
               className="flex flex-col gap-2.5 rounded-2xl border bg-card p-4"
             >
               <h3 className="text-base font-semibold">{ADDON_LABELS[category]}</h3>
+              {category === "catering" && venue.in_house_catering === "required" && (
+                <p className="text-sm text-muted-foreground">
+                  Required for this space.
+                </p>
+              )}
 
               {options.length === 0 && (
                 <p className="text-sm text-muted-foreground">

@@ -5,6 +5,7 @@ import {
   checkDateAvailability,
   type AvailabilityStatus,
 } from "@/app/actions/availability";
+import { earliestBookableDate } from "@/lib/booking-policy";
 
 type AvailabilityDateInputProps = {
   venueSlug: string;
@@ -21,7 +22,7 @@ function messageFor(date: string, status: AvailabilityStatus | null): string {
   if (status === null) return "Checking availability...";
   if (status === "available") return "This date is available.";
   if (status === "taken") {
-    return "Sorry, this date is already booked. Please choose another.";
+    return "This date is not available. Please choose another.";
   }
   return "";
 }
@@ -70,6 +71,7 @@ export function AvailabilityDateInput({
       <input
         {...inputProps}
         type="date"
+        min={earliestBookableDate()}
         required
         aria-describedby={describedBy || undefined}
         onChange={(event) => setDate(event.target.value)}

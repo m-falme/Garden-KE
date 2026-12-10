@@ -57,7 +57,7 @@ function soundVendor(isSimulated: boolean) {
 function chain(result: Result) {
   const builder: Record<string, unknown> = {};
   const self = () => builder;
-  for (const name of ["select", "eq", "in", "limit", "neq", "contains", "order"]) {
+  for (const name of ["select", "eq", "in", "limit", "neq", "contains", "order", "gt"]) {
     builder[name] = self;
   }
   builder.maybeSingle = () => Promise.resolve(result);
@@ -72,8 +72,19 @@ function chain(result: Result) {
 function client(
   tables: Record<string, { select?: Result; insert?: Result }>,
   inserts: string[],
+  rpcCalls: string[] = [],
 ) {
   return {
+    rpc(name: string) {
+      rpcCalls.push(name);
+      return Promise.resolve({
+        data: {
+          id: "11111111-1111-4111-8111-111111111111",
+          reference_code: "GRD-101",
+        },
+        error: null,
+      });
+    },
     from(table: string) {
       const spec = tables[table];
       if (!spec) {
@@ -89,11 +100,6 @@ function client(
     },
   } as unknown as SupabaseClient<Database>;
 }
-
-const savedBooking = {
-  data: { id: "booking-1", reference_code: "GRD-101" },
-  error: null,
-};
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -140,44 +146,42 @@ describe("createBooking sample listings", () => {
   it("books a sample venue only when the demo flag is on", async () => {
     vi.stubEnv("ALLOW_SAMPLE_BOOKINGS", "true");
     const inserts: string[] = [];
+    const rpcCalls: string[] = [];
     const supabase = client(
       {
         venues: { select: { data: venue(true), error: null } },
-        bookings: {
-          select: { data: [], error: null },
-          insert: savedBooking,
-        },
+        bookings: { select: { data: [], error: null } },
         vendors: { select: { data: [], error: null } },
-        dispatch_logs: { insert: { data: null, error: null } },
       },
       inserts,
+      rpcCalls,
     );
 
     const result = await createBooking(supabase, request);
 
     expect(result.ok).toBe(true);
-    expect(inserts).toEqual(["bookings", "dispatch_logs"]);
+    expect(inserts).toEqual([]);
+    expect(rpcCalls).toEqual(["create_booking_request"]);
   });
 
   it("still books a real venue when the demo flag is off", async () => {
     vi.stubEnv("ALLOW_SAMPLE_BOOKINGS", "");
     const inserts: string[] = [];
+    const rpcCalls: string[] = [];
     const supabase = client(
       {
         venues: { select: { data: venue(false), error: null } },
-        bookings: {
-          select: { data: [], error: null },
-          insert: savedBooking,
-        },
+        bookings: { select: { data: [], error: null } },
         vendors: { select: { data: [], error: null } },
-        dispatch_logs: { insert: { data: null, error: null } },
       },
       inserts,
+      rpcCalls,
     );
 
     const result = await createBooking(supabase, request);
 
     expect(result.ok).toBe(true);
-    expect(inserts).toEqual(["bookings", "dispatch_logs"]);
+    expect(inserts).toEqual([]);
+    expect(rpcCalls).toEqual(["create_booking_request"]);
   });
 });

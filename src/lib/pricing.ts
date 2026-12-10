@@ -145,6 +145,21 @@ export function buildQuote(
   };
 }
 
+export const CATERING_REQUIRED_ERROR =
+  "This venue requires its in-house catering.";
+
+export function missingRequiredAddon(
+  venue: { in_house_catering: "none" | "optional" | "required" },
+  selection: Selection,
+): string | null {
+  if (venue.in_house_catering !== "required") return null;
+  const choice = selection.catering;
+  if (!choice || choice.fulfillment !== "venue_included") {
+    return CATERING_REQUIRED_ERROR;
+  }
+  return null;
+}
+
 export function isSameChoice(
   current: AddonChoice | undefined,
   other: AddonChoice,

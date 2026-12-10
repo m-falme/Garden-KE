@@ -60,3 +60,30 @@ export async function updateQuoteAction(
   revalidatePath("/admin", "layout");
   return { ok: true };
 }
+
+export async function markRefundPaidAction(
+  paymentId: string,
+): Promise<AdminActionResult> {
+  await requireAdmin();
+  if (!z.uuid().safeParse(paymentId).success) {
+    return { ok: false, error: "Invalid request." };
+  }
+
+  const { data, error } = await createAdminClient()
+    .from("payments")
+    .update({ status: "refunded" })
+    .eq("id", paymentId)
+    .eq("kind", "refund")
+    .eq("status", "refund_pending")
+    .select("id");
+
+  if (error) {
+    throw new Error(`Failed to update refund: ${error.message}`);
+  }
+  if (data.length === 0) {
+    return { ok: false, error: "This refund is not waiting to be marked paid." };
+  }
+
+  revalidatePath("/admin", "layout");
+  return { ok: true };
+}

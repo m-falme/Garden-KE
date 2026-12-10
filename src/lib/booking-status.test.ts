@@ -38,6 +38,17 @@ describe("booking status rules", () => {
     }
   });
 
+  it("lets a quote lapse into expired and then stops", () => {
+    expect(canTransition("quoting", "expired")).toBe(true);
+    expect(canTransition("inquiry", "expired")).toBe(false);
+    expect(canTransition("deposit_paid", "expired")).toBe(false);
+    expect(getNextStatuses("quoting")).toEqual(["deposit_paid", "cancelled"]);
+    expect(getNextStatuses("expired")).toEqual([]);
+    for (const status of BOOKING_STATUSES) {
+      expect(canTransition("expired", status)).toBe(false);
+    }
+  });
+
   it("never lets a status move to itself", () => {
     for (const status of BOOKING_STATUSES) {
       expect(canTransition(status, status)).toBe(false);

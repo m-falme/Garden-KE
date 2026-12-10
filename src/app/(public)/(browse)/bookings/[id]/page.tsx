@@ -6,8 +6,10 @@ import { hasBookingAccess } from "@/lib/booking-access";
 import { Check } from "lucide-react";
 import { z } from "zod";
 import { SummaryRow } from "@/components/summary-row";
+import { effectiveBookingStatus } from "@/lib/booking-policy";
 import type { BookingStatus } from "@/lib/booking-status";
 import { CLIENT_STATUS_COPY, PROGRESS_STEPS } from "@/lib/client-status";
+import { balanceDueOnTheDayKes } from "@/lib/deposit";
 import {
   categoryLabel,
   clientAddonLabel,
@@ -47,8 +49,9 @@ async function Status({ params }: BookingPageProps) {
     notFound();
   }
 
-  const copy = CLIENT_STATUS_COPY[booking.status];
-  const isInquiry = booking.status === "inquiry";
+  const status = effectiveBookingStatus(booking.status, booking.hold_expires_at);
+  const copy = CLIENT_STATUS_COPY[status];
+  const isInquiry = status === "inquiry";
   const hasVenueChefs = booking.booking_addons.some(
     (addon) => addon.fulfillment_type === "venue_included",
   );
@@ -68,16 +71,21 @@ async function Status({ params }: BookingPageProps) {
         <p className="text-[15px] text-muted-foreground">{copy.message}</p>
       </div>
 
-      {booking.status === "quoting" && booking.deposit_kes !== null && (
+      {status === "quoting" && booking.deposit_kes !== null && (
         <p className="rounded-2xl bg-secondary p-4 text-sm text-secondary-foreground">
           <span className="font-semibold">
-            Deposit to hold the date: {formatKes(booking.deposit_kes)}.
+            Deposit to hold the date for 24 hours: {formatKes(booking.deposit_kes)}.
           </span>{" "}
-          We&apos;ll contact you to arrange it. Nothing is charged in the app.
+          Due on the day:{" "}
+          {formatKes(balanceDueOnTheDayKes(booking.total_client_kes, booking.deposit_kes))}
+          . We&apos;ll contact you to arrange the deposit. Nothing is charged in
+          the app.
         </p>
       )}
 
-      {booking.status !== "cancelled" && <ProgressList status={booking.status} />}
+      {status !== "cancelled" && status !== "expired" && (
+        <ProgressList status={status} />
+      )}
 
       <dl className="rounded-2xl border bg-card px-4">
         <SummaryRow label="Space" value={booking.venues.title} />

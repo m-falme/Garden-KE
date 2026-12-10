@@ -10,7 +10,8 @@ export const CLIENT_STATUS_COPY: Record<
   },
   quoting: {
     title: "Your quote is ready",
-    message: "We'll contact you about the deposit to hold your date.",
+    message:
+      "Your date is held for 24 hours. We'll contact you about the deposit. The rest is due on the day and is not collected in the app.",
   },
   deposit_paid: {
     title: "Test deposit recorded",
@@ -24,6 +25,11 @@ export const CLIENT_STATUS_COPY: Record<
   cancelled: {
     title: "Booking cancelled",
     message: "This booking was cancelled. Contact us if this is a mistake.",
+  },
+  expired: {
+    title: "Quote hold ended",
+    message:
+      "The 24-hour hold ended before the deposit was arranged, so this date is free again.",
   },
 };
 

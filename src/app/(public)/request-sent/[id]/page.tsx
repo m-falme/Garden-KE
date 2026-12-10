@@ -106,7 +106,10 @@ async function Summary({ params }: RequestSentPageProps) {
         <ol className="flex flex-col gap-3 text-sm">
           <li>1. We check the date with the venue and your crew.</li>
           <li>2. We&apos;ll contact you with the final quote.</li>
-          <li>3. We&apos;ll contact you about a deposit to hold the date.</li>
+          <li>
+            3. A deposit holds the date for 24 hours. We&apos;ll contact you to
+            arrange it. The rest is due on the day.
+          </li>
         </ol>
       </section>
 

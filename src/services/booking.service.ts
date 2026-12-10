@@ -1,10 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
 import type { BookingRequest } from "@/lib/booking-schema";
+import { DATE_TOO_SOON_MESSAGE, isBookableEventDate } from "@/lib/booking-policy";
 import {
   ADDON_CATEGORIES,
   ADDON_LABELS,
   getAddonOptions,
   isSameChoice,
+  missingRequiredAddon,
 } from "@/lib/pricing";
 
 import {
@@ -16,11 +19,8 @@ import {
   isDateAvailable,
 } from "@/services/availability.service";
 
-import {
-  dispatchMessages,
-  type DispatchMessage,
-} from "@/services/dispatch.service";
-import type { Database } from "@/types/database";
+import type { DispatchMessage } from "@/services/dispatch.service";
+import type { Database, Json } from "@/types/database";
 
 type Supabase = SupabaseClient<Database>;
 type VenueRow = Database["public"]["Tables"]["venues"]["Row"];
@@ -38,8 +38,25 @@ export type CreateBookingResult =
     }
   | { ok: false; error: string };
 
-function todayInNairobi(): string {
-  return new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Nairobi" });
+const createdBookingSchema = z.object({
+  id: z.uuid(),
+  reference_code: z.string().min(1),
+});
+
+function parseCreatedBooking(value: Json): { id: string; reference_code: string } | null {
+  const parsed = createdBookingSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+function knownBookingWriteError(message: string): string | null {
+  if (message.includes("DATE_HELD")) return CLIENT_DATE_TAKEN_MESSAGE;
+  if (message.includes("LEAD_TIME")) return DATE_TOO_SOON_MESSAGE;
+  if (message.includes("CATERING_REQUIRED")) {
+    return "This venue requires its in-house catering.";
+  }
+  if (message.includes("VENUE_UNAVAILABLE")) return "That venue is no longer available.";
+  if (message.includes("TOO_MANY_GUESTS")) return "This venue cannot hold that many guests.";
+  return null;
 }
 
 function sumOf(
@@ -108,8 +125,12 @@ export async function createBooking(
     return { ok: false, error: SAMPLE_BOOKING_ERROR };
   }
 
-  if (request.eventDate <= todayInNairobi()) {
-    return { ok: false, error: "Choose a date after today." };
+  if (!isBookableEventDate(request.eventDate)) {
+    return { ok: false, error: DATE_TOO_SOON_MESSAGE };
+  }
+  const requiredAddon = missingRequiredAddon(venue, request.selection);
+  if (requiredAddon) {
+    return { ok: false, error: requiredAddon };
   }
   if (request.guestCount > venue.capacity_max) {
     return {
@@ -118,7 +139,7 @@ export async function createBooking(
     };
   }
 
-    const dateIsFree = await isDateAvailable(
+  const dateIsFree = await isDateAvailable(
     supabase,
     venue.id,
     request.eventDate,
@@ -198,49 +219,45 @@ export async function createBooking(
   const totalInternalCostKes =
     venue.base_price_kes + sumOf(drafts, "partner_cost_kes");
 
-  const bookingResult = await supabase
-    .from("bookings")
-    .insert({
-      venue_id: venue.id,
-      client_name: request.clientName,
-      client_phone: request.clientPhone,
-      event_date: request.eventDate,
-      guest_count: request.guestCount,
-      event_type: request.eventType,
-      total_client_kes: totalClientKes,
-      total_internal_cost_kes: totalInternalCostKes,
-    })
-    .select("id, reference_code")
-    .single();
+  const messages = buildMessages(
+    request,
+    venue,
+    "{{reference}}",
+    drafts,
+    vendors,
+  ).map((message) => ({
+    recipient_type: message.recipientType,
+    channel: "simulated_whatsapp" as const,
+    message_payload: { to: message.to, body: message.body },
+  }));
+
+  const bookingResult = await supabase.rpc("create_booking_request", {
+    p_venue_id: venue.id,
+    p_client_name: request.clientName,
+    p_client_phone: request.clientPhone,
+    p_event_date: request.eventDate,
+    p_guest_count: request.guestCount,
+    p_event_type: request.eventType,
+    p_total_client_kes: totalClientKes,
+    p_total_internal_cost_kes: totalInternalCostKes,
+    p_addons: drafts,
+    p_messages: messages,
+  });
   if (bookingResult.error) {
+    const known = knownBookingWriteError(bookingResult.error.message);
+    if (known) return { ok: false, error: known };
     throw new Error(`Failed to create booking: ${bookingResult.error.message}`);
   }
-  const booking = bookingResult.data;
 
-  if (drafts.length > 0) {
-    const addonsResult = await supabase
-      .from("booking_addons")
-      .insert(drafts.map((draft) => ({ ...draft, booking_id: booking.id })));
-    if (addonsResult.error) {
-      await supabase.from("bookings").delete().eq("id", booking.id);
-      throw new Error(`Failed to save add-ons: ${addonsResult.error.message}`);
-    }
-  }
-
-  try {
-    await dispatchMessages(
-      supabase,
-      booking.id,
-      buildMessages(request, venue, booking.reference_code, drafts, vendors),
-    );
-  } catch (error) {
-    console.error("Dispatch failed for booking", booking.reference_code, error);
+  const created = parseCreatedBooking(bookingResult.data);
+  if (!created) {
+    throw new Error("Failed to create booking: missing reference.");
   }
 
   return {
     ok: true,
-    bookingId: booking.id,
-    referenceCode: booking.reference_code,
+    bookingId: created.id,
+    referenceCode: created.reference_code,
     totalClientKes,
     hasSeparatelyPricedItems: drafts.some(
       (draft) => draft.fulfillment_type === "venue_included",

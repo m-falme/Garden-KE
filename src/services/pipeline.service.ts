@@ -4,7 +4,16 @@ import {
   canTransition,
   type BookingStatus,
 } from "@/lib/booking-status";
-import { calculateDepositKes } from "@/lib/deposit";
+import {
+  DATE_TOO_SOON_MESSAGE,
+  QUOTE_HOLD_EXPIRED_MESSAGE,
+  QUOTE_HOLD_HOURS,
+  isBookableEventDate,
+  quoteHoldExpiresAt,
+  quoteHoldHasLapsed,
+  refundForCancellation,
+} from "@/lib/booking-policy";
+import { balanceDueOnTheDayKes, calculateDepositKes } from "@/lib/deposit";
 import { formatKes } from "@/lib/pricing";
 import {
   DATE_TAKEN_MESSAGE,
@@ -14,6 +23,12 @@ import {
   dispatchMessages,
   type DispatchMessage,
 } from "@/services/dispatch.service";
+import {
+  refundIdempotencyKey,
+  settleDeposit,
+  supabaseDepositStore,
+} from "@/services/deposit-ledger";
+import { expireLapsedQuoteHolds } from "@/services/quote-hold.service";
 import {
   simulatedPaymentProvider,
   type PaymentProvider,
@@ -81,7 +96,7 @@ export function buildPipelineMessages(
         {
           recipientType: "client",
           to: context.clientPhone,
-          body: `Hi ${name}, your quote for ${ref} at ${venue} on ${date} is ${formatKes(context.totalKes)}. We'll contact you about a deposit of ${formatKes(context.depositKes)} to hold the date.`,
+          body: `Hi ${name}, your quote for ${ref} at ${venue} on ${date} is ${formatKes(context.totalKes)}. A deposit of ${formatKes(context.depositKes)} holds this date for ${QUOTE_HOLD_HOURS} hours. The remaining ${formatKes(balanceDueOnTheDayKes(context.totalKes, context.depositKes))} is due on the day and is not collected in the app. We'll contact you to arrange the deposit.`,
         },
       ];
     case "deposit_paid":
@@ -89,7 +104,7 @@ export function buildPipelineMessages(
         {
           recipientType: "client",
           to: context.clientPhone,
-          body: `Hi ${name}. A simulated test payment of ${formatKes(context.depositKes)} was recorded for ${ref}. No M-Pesa charge was made. We'll contact you to confirm.`,
+          body: `Hi ${name}. A simulated test payment of ${formatKes(context.depositKes)} was recorded for ${ref}. No M-Pesa charge was made. The remaining ${formatKes(balanceDueOnTheDayKes(context.totalKes, context.depositKes))} is due on the day. We'll contact you to confirm.`,
         },
       ];
     case "confirmed":
@@ -99,6 +114,14 @@ export function buildPipelineMessages(
         `Booking ${ref} is confirmed: ${context.guestCount} guests on ${date}.`,
         `Job ${ref} is confirmed for ${date}, ${context.guestCount} guests.`,
       );
+    case "expired":
+      return [
+        {
+          recipientType: "client",
+          to: context.clientPhone,
+          body: `Hi ${name}, the ${QUOTE_HOLD_HOURS}-hour hold on ${ref} has ended because the deposit was not arranged. The date is free again.`,
+        },
+      ];
     case "cancelled":
       return withRecipients(
         context,
@@ -115,10 +138,12 @@ export async function advanceBooking(
   to: BookingStatus,
   payments: PaymentProvider = simulatedPaymentProvider,
 ): Promise<TransitionResult> {
+  await expireLapsedQuoteHolds(supabase);
+
   const bookingResult = await supabase
     .from("bookings")
     .select(
-      "id, status, venue_id, reference_code, client_name, client_phone, event_date, guest_count, total_client_kes, deposit_kes, venues(title, owner_private_phone), booking_addons(vendors(private_phone))",
+      "id, status, venue_id, reference_code, client_name, client_phone, event_date, guest_count, total_client_kes, deposit_kes, hold_expires_at, venues(title, owner_private_phone), booking_addons(vendors(private_phone))",
     )
     .eq("id", bookingId)
     .maybeSingle();
@@ -132,10 +157,24 @@ export async function advanceBooking(
 
   const from = booking.status;
   if (!canTransition(from, to)) {
+    if (from === "expired") {
+      return { ok: false, error: QUOTE_HOLD_EXPIRED_MESSAGE };
+    }
     return {
       ok: false,
       error: `A ${STATUS_LABELS[from]} booking cannot move to ${STATUS_LABELS[to]}.`,
     };
+  }
+
+  if (
+    (to === "quoting" || to === "deposit_paid") &&
+    !isBookableEventDate(booking.event_date)
+  ) {
+    return { ok: false, error: DATE_TOO_SOON_MESSAGE };
+  }
+
+  if (to === "deposit_paid" && quoteHoldHasLapsed(booking.hold_expires_at)) {
+    return { ok: false, error: QUOTE_HOLD_EXPIRED_MESSAGE };
   }
 
   if (to === "quoting" || to === "deposit_paid") {
@@ -156,19 +195,59 @@ export async function advanceBooking(
     depositKes = calculateDepositKes(booking.total_client_kes);
   }
 
+  if (to === "cancelled") {
+    const paidDeposit = await supabase
+      .from("payments")
+      .select("amount_kes, provider")
+      .eq("booking_id", bookingId)
+      .eq("kind", "deposit")
+      .eq("status", "succeeded")
+      .limit(1)
+      .maybeSingle();
+    if (paidDeposit.error) {
+      throw new Error(`Failed to load payments: ${paidDeposit.error.message}`);
+    }
+    const refund = refundForCancellation({
+      fromStatus: from,
+      eventDate: booking.event_date,
+      cancelledAt: new Date(),
+      succeededDepositKes: paidDeposit.data?.amount_kes ?? null,
+    });
+    const cancelled = await supabase.rpc("cancel_booking", {
+      p_booking_id: bookingId,
+      p_from_status: from,
+      p_record_refund: refund.owed,
+      p_refund_amount_kes: refund.owed ? refund.amountKes : 0,
+      p_refund_idempotency_key: refundIdempotencyKey(bookingId),
+      p_provider: paidDeposit.data?.provider ?? "simulated",
+    });
+    if (cancelled.error) {
+      return statusWriteError(cancelled.error.message, cancelled.error.code);
+    }
+    if (cancelled.data !== true) {
+      return {
+        ok: false,
+        error: "This booking was changed by someone else. Refresh and try again.",
+      };
+    }
+    await notify(supabase, booking, to, depositKes);
+    return { ok: true, status: to };
+  }
+
   const updates: BookingUpdate = { status: to };
   if (to === "quoting") {
     updates.deposit_kes = depositKes;
+    updates.hold_expires_at = quoteHoldExpiresAt();
   }
   if (to === "deposit_paid") {
-    const payment = await payments.requestDeposit({
+    const payment = await settleDeposit(supabaseDepositStore(supabase), payments, {
       bookingId,
       phone: booking.client_phone,
       amountKes: depositKes,
       reference: booking.reference_code,
     });
     if (!payment.ok) {
-      return { ok: false, error: `Deposit request failed: ${payment.error}` };
+      return { ok: false, error: payment.error };
     }
     updates.payment_reference = payment.providerReference;
   }
@@ -180,18 +259,60 @@ export async function advanceBooking(
     .eq("status", from)
     .select("id");
   if (updateResult.error) {
-    if (updateResult.error.code === UNIQUE_VIOLATION) {
-      return { ok: false, error: DATE_TAKEN_MESSAGE };
-    }
-    throw new Error(`Failed to update booking: ${updateResult.error.message}`);
+    return statusWriteError(updateResult.error.message, updateResult.error.code);
   }
   if (updateResult.data.length === 0) {
+    if (to === "deposit_paid") {
+      const again = await supabase
+        .from("bookings")
+        .select("status")
+        .eq("id", bookingId)
+        .maybeSingle();
+      if (again.data?.status === "deposit_paid") {
+        return { ok: true, status: to };
+      }
+    }
     return {
       ok: false,
       error: "This booking was changed by someone else. Refresh and try again.",
     };
   }
 
+  await notify(supabase, booking, to, depositKes);
+  return { ok: true, status: to };
+}
+
+function statusWriteError(message: string, code: string | undefined): TransitionResult {
+  if (code === UNIQUE_VIOLATION || message.includes("DATE_HELD")) {
+    return { ok: false, error: DATE_TAKEN_MESSAGE };
+  }
+  if (
+    code === "23514" ||
+    message.includes("ILLEGAL_STATUS") ||
+    message.includes("DEPOSIT_REQUIRED") ||
+    message.includes("HOLD_REQUIRED")
+  ) {
+    return { ok: false, error: "That status change is not allowed." };
+  }
+  throw new Error(`Failed to update booking: ${message}`);
+}
+
+async function notify(
+  supabase: Supabase,
+  booking: {
+    id: string;
+    reference_code: string;
+    client_name: string;
+    client_phone: string;
+    event_date: string;
+    guest_count: number;
+    total_client_kes: number;
+    venues: { title: string; owner_private_phone: string | null };
+    booking_addons: { vendors: { private_phone: string | null } | null }[];
+  },
+  to: BookingStatus,
+  depositKes: number,
+): Promise<void> {
   const vendorPhones: string[] = [];
   for (const addon of booking.booking_addons) {
     if (addon.vendors?.private_phone) {
@@ -202,7 +323,7 @@ export async function advanceBooking(
   try {
     await dispatchMessages(
       supabase,
-      bookingId,
+      booking.id,
       buildPipelineMessages(to, {
         referenceCode: booking.reference_code,
         clientName: booking.client_name,
@@ -219,8 +340,6 @@ export async function advanceBooking(
   } catch (error) {
     console.error("Dispatch failed for booking", booking.reference_code, error);
   }
-
-  return { ok: true, status: to };
 }
 
 export type QuoteUpdateResult =

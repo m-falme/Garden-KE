@@ -3,6 +3,7 @@
 import { useState, useTransition, type FormEvent } from "react";
 import {
   advanceBookingAction,
+  markRefundPaidAction,
   updateQuoteAction,
 } from "@/app/actions/admin-bookings";
 import {
@@ -16,6 +17,7 @@ type BookingActionsProps = {
   status: BookingStatus;
   totalClientKes: number;
   totalInternalCostKes: number;
+  refundPaymentId: string | null;
 };
 
 type Message = { kind: "success" | "error"; text: string };
@@ -26,6 +28,7 @@ const ACTION_LABELS: Record<BookingStatus, string> = {
   deposit_paid: "Record test deposit",
   confirmed: "Confirm booking",
   cancelled: "Cancel booking",
+  expired: "Expire hold",
 };
 
 const INPUT_CLASS = "h-12 w-full rounded-xl border bg-background px-4 text-base";
@@ -39,6 +42,7 @@ export function BookingActions({
   status,
   totalClientKes,
   totalInternalCostKes,
+  refundPaymentId,
 }: BookingActionsProps) {
   const [message, setMessage] = useState<Message | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -154,6 +158,50 @@ export function BookingActions({
             Save quote
           </button>
         </form>
+      )}
+
+      {status === "quoting" && (
+        <p className="text-sm text-muted-foreground">
+          Recording the deposit is a simulated test payment. M-Pesa is not
+          called. The quote holds the date for 24 hours.
+        </p>
+      )}
+
+      {refundPaymentId && (
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={() => {
+              if (
+                !window.confirm(
+                  "Mark this refund as paid? This records that the guest was paid back. It does not send M-Pesa.",
+                )
+              ) {
+                return;
+              }
+              setMessage(null);
+              startTransition(async () => {
+                try {
+                  const result = await markRefundPaidAction(refundPaymentId);
+                  setMessage(
+                    result.ok
+                      ? { kind: "success", text: "Refund marked paid." }
+                      : { kind: "error", text: result.error },
+                  );
+                } catch {
+                  setMessage(GENERIC_ERROR);
+                }
+              });
+            }}
+            className="h-12 w-fit rounded-full border px-6 text-sm font-semibold disabled:opacity-60"
+          >
+            Mark refund paid
+          </button>
+          <p className="text-sm text-muted-foreground">
+            A deposit is owed back. Marking it paid does not send money.
+          </p>
+        </div>
       )}
 
       {nextStatuses.length === 0 ? (

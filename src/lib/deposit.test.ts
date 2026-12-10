@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateDepositKes } from "@/lib/deposit";
+import { balanceDueOnTheDayKes, calculateDepositKes } from "@/lib/deposit";
 
 describe("calculateDepositKes", () => {
   it("is 30% when that is already a round amount", () => {
@@ -14,6 +14,11 @@ describe("calculateDepositKes", () => {
 
   it("is zero for a zero total", () => {
     expect(calculateDepositKes(0)).toBe(0);
+  });
+
+  it("leaves the remainder due on the day", () => {
+    expect(balanceDueOnTheDayKes(42000, 12600)).toBe(29400);
+    expect(balanceDueOnTheDayKes(100, 100)).toBe(0);
   });
 
   it("is zero for a zero total", () =>{
