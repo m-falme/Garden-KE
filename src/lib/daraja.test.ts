@@ -89,6 +89,12 @@ describe("Daraja password and phone", () => {
       DARAJA_SHORTCODE: "174379",
       DARAJA_PASSKEY: PASSKEY,
     };
+    expect(LOCAL_DEV_STK_CALLBACK_URL).toBe(
+      "https://example.com/api/payments/daraja/callback/local",
+    );
+    const placeholder = new URL(LOCAL_DEV_STK_CALLBACK_URL);
+    expect(placeholder.protocol).toBe("https:");
+    expect(placeholder.hostname).toBe("example.com");
     expect(darajaCallbackSkipped({ ...credentials, NODE_ENV: "production" })).toBe(false);
     expect(() =>
       readDarajaCallbackUrl({ ...credentials, NODE_ENV: "production" }),

@@ -129,7 +129,7 @@ To try the sandbox after the app is deployed on public https: set `DARAJA_ENV=sa
 
 ## Test real M-Pesa (sandbox) locally
 
-This uses Safaricom's sandbox from `npm run dev` on this laptop. No public URL is required. The booking page asks Daraja for the result (STK Query). Safaricom does not call back to localhost.
+This uses Safaricom's sandbox from `npm run dev` on this laptop. No public URL is required for the prompt itself. When the callback is skipped, the STK Push sends the placeholder `https://example.com/api/payments/daraja/callback/local`. `example.com` is a reserved IANA domain that receives nothing. Safaricom accepts that public https URL. A localhost host is rejected with `Bad Request - Invalid CallBackURL`. The booking page settles the payment with STK Query (reconcile-on-view). Set `DARAJA_CALLBACK_BASE_URL` to a public https tunnel (for example ngrok or cloudflared) and set `DARAJA_CALLBACK_SECRET` when you want Safaricom to call this machine.
 
 Put these lines in `.env.local`. The consumer key and secret are the sandbox app's, from the Daraja portal. The passkey is the sandbox passkey Safaricom publishes in the Daraja Lipa Na M-Pesa Online docs. Do not commit either value.
 
@@ -142,7 +142,7 @@ DARAJA_SHORTCODE=174379
 DARAJA_PASSKEY=the-sandbox-passkey-from-safaricom-daraja-docs
 ```
 
-Leave `DARAJA_CALLBACK_BASE_URL` unset, or set `http://localhost:3000`. Leave `DARAJA_CALLBACK_SECRET` unset. Set `ALLOW_SAMPLE_BOOKINGS=true` if you want to book a sample space on this machine.
+Leave `DARAJA_CALLBACK_BASE_URL` unset, or set `http://localhost:3000`, to send the `example.com` placeholder above. Leave `DARAJA_CALLBACK_SECRET` unset in that case. To receive real callbacks locally, set `DARAJA_CALLBACK_BASE_URL` to an https tunnel (for example ngrok or cloudflared) and set `DARAJA_CALLBACK_SECRET`. Set `ALLOW_SAMPLE_BOOKINGS=true` if you want to book a sample space on this machine.
 
 `npm run daraja:check` prints `OK (HTTP 200)` when the sandbox accepts the key and secret. Then `npm run dev`.
 

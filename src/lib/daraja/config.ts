@@ -41,12 +41,15 @@ export function darajaCallbackPath(secret: string): string {
 }
 
 /**
- * CallBackURL sent only when local development is not receiving callbacks.
- * It is https so the sandbox request is well formed. Safaricom cannot reach
- * this machine. The booking page updates from the STK Query instead.
+ * Placeholder CallBackURL sent only when development or test skips the
+ * callback. Safaricom accepts this public https URL. A localhost host is
+ * rejected with "Bad Request - Invalid CallBackURL". example.com is a
+ * reserved IANA domain that receives nothing, so the URL is a placeholder
+ * and not a live callback. The booking page settles the payment with STK
+ * Query (reconcile-on-view). Production does not use this value.
  */
 export const LOCAL_DEV_STK_CALLBACK_URL =
-  "https://localhost/api/payments/daraja/callback/local";
+  "https://example.com/api/payments/daraja/callback/local";
 
 export function paymentPromptMode(env: EnvSource = process.env): PaymentPromptMode {
   let provider: PaymentProviderName;
